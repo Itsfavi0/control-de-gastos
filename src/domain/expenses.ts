@@ -1,4 +1,4 @@
-import { parseAmount, toPenCents } from './money'
+import { parseAmount, parseRate, toPenCents } from './money'
 import { inPeriod, type Period } from './periods'
 import type { AppData, Currency, Expense, ISODate, PaymentMethod } from './types'
 
@@ -9,6 +9,8 @@ export interface ExpenseInput {
   method: PaymentMethod
   date: ISODate
   note: string
+  /** Solo al editar un gasto en dólares. */
+  rate?: string
 }
 
 export type Result = { ok: true; data: AppData } | { ok: false; error: string }
@@ -23,7 +25,8 @@ function validate(data: AppData, input: ExpenseInput, today: ISODate, previous?:
   if (!input.categoryId) return fail('Elige una categoría')
   let rate: number | null = null
   if (input.currency === 'USD') {
-    rate = previous?.currency === 'USD' ? previous.rate : data.usdRate
+    rate = input.rate !== undefined ? parseRate(input.rate)
+      : previous?.currency === 'USD' ? previous.rate : data.usdRate
     if (!rate) return fail('Pon el tipo de cambio en Ajustes')
   }
   if (!input.date) return fail('Elige una fecha')

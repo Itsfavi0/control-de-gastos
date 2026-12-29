@@ -88,7 +88,22 @@ export function limitLine(totalCents: number, limitCents: number | null): HTMLEl
   const message = level === 'over'
     ? (left === 0 ? 'Llegaste al tope' : `Te pasaste del tope por ${formatPen(-left)}`)
     : `${level === 'warn' ? 'Cerca del tope: te' : 'Te'} quedan ${formatPen(left)}`
-  return h('p', { testid: 'tope', class: level }, message)
+  return h('div', { class: `limit ${level}` },
+    bar(totalCents / limitCents!),
+    h('p', { testid: 'tope' }, message))
+}
+
+/** Barra de proporción (0 a 1); el texto de al lado dice la cifra. */
+export function bar(share: number): HTMLElement {
+  return h('div', { class: 'bar', 'aria-hidden': 'true' },
+    h('i', { style: `width:${Math.min(100, Math.round(share * 100))}%` }))
+}
+
+/** Un color fijo por categoría, según su posición. */
+export function categoryColor(categories: { id: string }[], id: string): string {
+  const hues = [28, 205, 265, 330, 145, 50, 235, 0]
+  const index = Math.max(0, categories.findIndex((c) => c.id === id))
+  return `--hue:${hues[index % hues.length]}`
 }
 
 export const shortDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`

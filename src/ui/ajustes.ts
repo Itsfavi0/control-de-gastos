@@ -16,7 +16,7 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
     rateSection(ctx),
     paydaySection(ctx),
     categorySection(ctx),
-    h('div', { class: 'stack' }, h('h2', {}, 'Respaldo'),
+    h('div', { class: 'stack card' }, h('h2', {}, 'Respaldo'),
       backupButton(ctx),
       csvExport(ctx),
       restoreControl((restored) => ctx.set(restored), ctx, ctx.get)),
@@ -43,8 +43,9 @@ function limitSection(ctx: Ctx): HTMLElement {
       return void (error.textContent = 'Escribe un monto válido, sin separador de miles')
     if (!ctx.set({ ...ctx.get(), limitCents })) return void (error.textContent = SAVE_ERROR)
     ctx.refresh()
+    ctx.notify('Tope guardado')
   }
-  return h('div', { class: 'stack' }, h('h2', {}, 'Tope mensual'),
+  return h('div', { class: 'stack card' }, h('h2', {}, 'Tope mensual'),
     h('label', {}, 'Máximo a gastar en soles (opcional)', input),
     h('button', { testid: 'guardar-tope', click: save }, 'Guardar tope'), error)
 }
@@ -59,8 +60,9 @@ function rateSection(ctx: Ctx): HTMLElement {
     if (rate === undefined) return void (error.textContent = 'Escribe un número, por ejemplo 3.75')
     if (!ctx.set({ ...ctx.get(), usdRate: rate })) return void (error.textContent = SAVE_ERROR)
     ctx.refresh()
+    ctx.notify('Tipo de cambio guardado')
   }
-  return h('div', { class: 'stack' }, h('h2', {}, 'Tipo de cambio'),
+  return h('div', { class: 'stack card' }, h('h2', {}, 'Tipo de cambio'),
     h('label', {}, 'Soles por 1 dólar', input),
     h('button', { testid: 'guardar-cambio', click: save }, 'Guardar tipo de cambio'), error)
 }
@@ -95,7 +97,7 @@ function paydaySection(ctx: Ctx): HTMLElement {
         click: () => change(day, null) }, 'Borrar'))
   })
   const fresh = h('input', { testid: 'nuevo-pago', type: 'date', max: ctx.today(), 'aria-label': 'Nueva fecha de pago' })
-  return h('div', { class: 'stack' }, h('h2', {}, 'Fechas de pago'), ...rows,
+  return h('div', { class: 'stack card' }, h('h2', {}, 'Fechas de pago'), ...rows,
     h('div', { class: 'row' }, fresh,
       h('button', { testid: 'agregar-pago', click: () => { if (fresh.value) change(null, fresh.value) } }, 'Añadir')),
     error)
@@ -116,7 +118,7 @@ function categorySection(ctx: Ctx): HTMLElement {
         c.hidden ? 'Mostrar' : 'Ocultar'))
   })
   const fresh = h('input', { testid: 'nueva-categoria', placeholder: 'Nueva categoría' })
-  return h('div', { class: 'stack' }, h('h2', {}, 'Categorías'), ...rows,
+  return h('div', { class: 'stack card' }, h('h2', {}, 'Categorías'), ...rows,
     h('div', { class: 'row' }, fresh,
       h('button', { testid: 'agregar-categoria', click: () => apply(addCategory(ctx.get(), fresh.value)) }, 'Añadir')),
     error)

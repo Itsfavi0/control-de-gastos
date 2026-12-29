@@ -17,3 +17,8 @@ export function formatPen(cents: number): string {
   const [whole, decimals] = (Math.abs(cents) / 100).toFixed(2).split('.')
   return `${sign}S/ ${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decimals}`
 }
+
+export function parseRate(input: string): number | null {
+  const raw = input.trim().replace(',', '.')
+  return /^\d+(\.\d{1,4})?$/.test(raw) && Number(raw) > 0 ? Number(raw) : null
+}

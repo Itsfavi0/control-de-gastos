@@ -1,4 +1,5 @@
 import type { ISODate } from '../domain/dates'
+import type { ExpenseInput } from '../domain/expenses'
 import type { AppData } from '../domain/types'
 import { loadData, saveData } from '../storage/store'
 import { renderAjustes } from './ajustes'
@@ -13,12 +14,16 @@ export interface Ctx {
   set(next: AppData): boolean
   today(): ISODate
   refresh(): void
+  /** Muestra una confirmación breve. */
+  notify(message: string): void
+  /** Lo que sobrevive a un redibujado: el gasto a medio anotar y el periodo que se mira. */
+  view: { draft: ExpenseInput | null; period: number }
 }
 
 const TABS = [
-  { id: 'anotar', name: 'Anotar', render: renderAnotar },
-  { id: 'mes', name: 'Mes', render: renderMes },
-  { id: 'ajustes', name: 'Ajustes', render: renderAjustes },
+  { id: 'anotar', name: 'Anotar', icon: 'M12 5v14M5 12h14', render: renderAnotar },
+  { id: 'mes', name: 'Mes', icon: 'M5 20v-7M12 20V5M19 20v-10', render: renderMes },
+  { id: 'ajustes', name: 'Ajustes', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', render: renderAjustes },
 ]
 
 export function startApp(root: HTMLElement, storage: Storage, today: () => ISODate): void {
@@ -28,7 +33,15 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
   let data = loaded.data
   let tab = TABS[0]!
   let renderedOn = today()
+  const toast = h('div', { testid: 'aviso', class: 'toast', role: 'status' })
+  let toastTimer: ReturnType<typeof setTimeout> | undefined
   const ctx: Ctx = {
+    view: { draft: null, period: 0 },
+    notify(message) {
+      toast.textContent = message
+      clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => { toast.textContent = '' }, 3000)
+    },
     get: () => data,
     set(next) {
       if (!saveData(storage, next)) return false
@@ -53,9 +66,9 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
     const nav = h('nav', {}, ...TABS.map((t) => h('button', {
       testid: `tab-${t.id}`,
       'aria-current': t === tab ? 'page' : 'false',
-      click: () => { tab = t; refresh() },
-    }, t.name)))
-    root.replaceChildren(view, nav)
+      click: () => { tab = t; ctx.view.period = 0; refresh() },
+    }, icon(t.icon), t.name)))
+    root.replaceChildren(view, nav, toast)
     tab.render(view, ctx)
   }
 
@@ -64,6 +77,17 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
     if (!document.hidden && today() !== renderedOn) refresh()
   })
   refresh()
+}
+
+function icon(path: string): SVGElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const line = document.createElementNS(ns, 'path')
+  line.setAttribute('d', path)
+  svg.append(line)
+  return svg
 }
 
 function renderRecovery(root: HTMLElement, storage: Storage, raw: string, today: () => ISODate): void {

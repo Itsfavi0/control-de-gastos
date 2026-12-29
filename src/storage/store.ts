@@ -17,6 +17,7 @@ export function loadData(storage: Storage): Loaded {
 }
 
 export function saveData(storage: Storage, data: AppData): boolean {
+  if (!isAppData(data)) return false
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))
     return true
