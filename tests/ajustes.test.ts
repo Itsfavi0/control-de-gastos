@@ -81,3 +81,12 @@ test('tope mensual: guardar, vaciar y rechazar texto', () => {
   click('guardar-tope')
   expect(stored(s).limitCents).toBeNull()
 })
+test('una categoría oculta sale de Anotar pero sus gastos conservan el nombre', () => {
+  const s = openAjustes({ expenses: [expense()] })
+  click('ocultar-comida')
+  expect(stored(s).categories[0]!.hidden).toBe(true)
+  click('tab-anotar')
+  expect($('categoria-comida')).toBeNull()
+  click('tab-mes')
+  expect($('gasto-a').textContent).toContain('Comida')
+})

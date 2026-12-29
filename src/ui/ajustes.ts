@@ -1,9 +1,13 @@
+import { addCategory, renameCategory, setHidden } from '../domain/categories'
+import type { Result } from '../domain/expenses'
 import { parseAmount } from '../domain/money'
 import { addPayday } from '../domain/periods'
 import type { ISODate } from '../domain/types'
+import { toCsv } from '../storage/csv'
 import type { Ctx } from './app'
 import { backupButton, backupNotice, restoreControl, SAVE_ERROR } from './common'
 import { h } from './dom'
+import { shareFile } from './share'
 
 export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
   el.replaceChildren(...[
@@ -11,8 +15,12 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
     limitSection(ctx),
     rateSection(ctx),
     paydaySection(ctx),
+    categorySection(ctx),
     h('div', { class: 'stack' }, h('h2', {}, 'Respaldo'),
-      backupButton(ctx), restoreControl((restored) => ctx.set(restored), ctx)),
+      backupButton(ctx),
+      h('button', { click: () => void shareFile(`gastos-${ctx.today()}.csv`, toCsv(ctx.get()), 'text/csv') },
+        'Exportar a CSV'),
+      restoreControl((restored) => ctx.set(restored), ctx)),
   ].filter((n) => n !== null))
 }
 
@@ -79,5 +87,26 @@ function paydaySection(ctx: Ctx): HTMLElement {
   return h('div', { class: 'stack' }, h('h2', {}, 'Fechas de pago'), ...rows,
     h('div', { class: 'row' }, fresh,
       h('button', { testid: 'agregar-pago', click: () => { if (fresh.value) change(null, fresh.value) } }, 'Añadir')),
+    error)
+}
+
+function categorySection(ctx: Ctx): HTMLElement {
+  const error = h('p', { class: 'error', role: 'alert' })
+  const apply = (result: Result) => {
+    if (!result.ok) return void (error.textContent = result.error)
+    if (!ctx.set(result.data)) return void (error.textContent = SAVE_ERROR)
+    ctx.refresh()
+  }
+  const rows = ctx.get().categories.map((c) => {
+    const name = h('input', { testid: `nombre-${c.id}`, value: c.name, 'aria-label': 'Nombre de la categoría' })
+    name.addEventListener('change', () => apply(renameCategory(ctx.get(), c.id, name.value)))
+    return h('div', { class: 'row' }, name,
+      h('button', { testid: `ocultar-${c.id}`, click: () => apply(setHidden(ctx.get(), c.id, !c.hidden)) },
+        c.hidden ? 'Mostrar' : 'Ocultar'))
+  })
+  const fresh = h('input', { testid: 'nueva-categoria', placeholder: 'Nueva categoría' })
+  return h('div', { class: 'stack' }, h('h2', {}, 'Categorías'), ...rows,
+    h('div', { class: 'row' }, fresh,
+      h('button', { testid: 'agregar-categoria', click: () => apply(addCategory(ctx.get(), fresh.value)) }, 'Añadir')),
     error)
 }
