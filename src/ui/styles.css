@@ -1,0 +1,30 @@
+:root { color-scheme: light dark; --accent: #0f766e; --line: #8884; --warn: #b45309; --over: #b91c1c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+#app { max-width: 480px; margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(84px + env(safe-area-inset-bottom)); }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+header strong { font-size: 24px; }
+h1 { font-size: 22px; } h2 { font-size: 18px; margin: 24px 0 8px; }
+input, select, button { font: inherit; font-size: 16px; min-height: 44px; border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; background: transparent; color: inherit; }
+input, select { width: 100%; min-width: 0; }
+button { cursor: pointer; touch-action: manipulation; }
+label { display: grid; gap: 4px; font-size: 14px; }
+.form, .payday, .stack { display: grid; gap: 12px; }
+.amount-row { display: flex; gap: 8px; }
+.currency { min-width: 64px; font-size: 22px; }
+.amount { font-size: 32px; text-align: right; }
+.categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.category[aria-pressed="true"], .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.primary { min-height: 52px; font-weight: 600; }
+.error { color: var(--over); margin: 0; } .error:empty { display: none; }
+.notice { display: grid; gap: 8px; border: 1px solid var(--warn); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.expense { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left;
+  margin-bottom: 8px; overflow-wrap: anywhere; }
+.expense small { display: block; opacity: .7; }
+.warn { color: var(--warn); } .over { color: var(--over); }
+nav { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: Canvas; border-top: 1px solid var(--line); }
+nav button[aria-current="page"] { border-color: var(--accent); font-weight: 600; }
