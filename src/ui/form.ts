@@ -70,6 +70,6 @@ export function expenseForm(ctx: Ctx, initial: ExpenseInput, onSave: (input: Exp
     h('div', { class: 'categories' }, ...categoryButtons),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Pagado con' }, ...methodButtons),
     h('div', { class: 'fields' }, h('label', {}, 'Fecha', date), h('label', {}, 'Nota', note)),
-    error,
-    h('button', { testid: 'guardar', class: 'primary', click: save }, 'Guardar gasto'))
+    h('div', { class: 'savebar' }, error,
+      h('button', { testid: 'guardar', class: 'primary', click: save }, 'Guardar gasto')))
 }

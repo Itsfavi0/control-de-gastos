@@ -1,4 +1,5 @@
 import { formatPen } from '../domain/money'
+import { daysToPayday, nextPayday } from '../domain/pace'
 import { addPayday } from '../domain/periods'
 import { limitStatus } from '../domain/summary'
 import type { AppData } from '../domain/types'
@@ -91,6 +92,16 @@ export function limitLine(totalCents: number, limitCents: number | null): HTMLEl
   return h('div', { class: `limit ${level}` },
     bar(totalCents / limitCents!),
     h('p', { testid: 'tope' }, message))
+}
+
+/** Cuánto se puede gastar cada día sin pasar el tope antes del siguiente sueldo. */
+export function perDayLine(totalCents: number, data: AppData, today: string): HTMLElement | null {
+  const days = daysToPayday(data.paydays, today)
+  if (days === null || data.limitCents === null || data.limitCents <= totalCents) return null
+  const next = nextPayday(data.paydays)!
+  const daily = Math.floor((data.limitCents - totalCents) / days)
+  return h('p', { testid: 'por-dia', class: 'per-day' },
+    h('b', {}, formatPen(daily)), ` por día hasta el ${shortDate(next).slice(0, 5)}`)
 }
 
 /** Barra de proporción (0 a 1); el texto de al lado dice la cifra. */

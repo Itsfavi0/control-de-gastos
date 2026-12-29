@@ -78,11 +78,30 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
     tab.render(view, ctx)
   }
 
+  followKeyboard()
+
   // Si la app quedó abierta de un día para otro, la fecha por defecto se renueva.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !ctx.view.editing && today() !== renderedOn) refresh()
   })
   refresh()
+}
+
+/** iOS no encoge la página al abrir el teclado: la barra de Guardar tiene que subir sola. */
+function followKeyboard(): void {
+  const viewport = window.visualViewport
+  if (!viewport) return
+  const page = document.documentElement
+  const update = () => {
+    const hidden = (viewport.scale ?? 1) > 1.01 ? 0
+      : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+    page.style.setProperty('--keyboard', `${hidden}px`)
+    // Las barras del navegador también cambian la altura, pero mucho menos que un teclado.
+    page.classList.toggle('typing', hidden > 120)
+  }
+  viewport.addEventListener('resize', update)
+  viewport.addEventListener('scroll', update)
+  update()
 }
 
 function icon(path: string): SVGElement {

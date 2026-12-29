@@ -1,4 +1,4 @@
-// Genera los iconos PNG (tres barras sobre fondo verde azulado) sin dependencias.
+// Genera los iconos PNG (tres barras sobre fondo azul ultramar) sin dependencias.
 import { writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 
@@ -19,7 +19,7 @@ function png(size) {
     for (let x = 0; x < size; x++) {
       const inBar = bars.some(([left, top]) =>
         x >= left * size && x < (left + 0.12) * size && y >= top * size && y < 0.76 * size)
-      row.set(inBar ? [255, 255, 255] : [15, 118, 110], 1 + x * 3)
+      row.set(inBar ? [255, 255, 255] : [34, 45, 120], 1 + x * 3)
     }
     rows.push(row)
   }

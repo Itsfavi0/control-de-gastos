@@ -2,7 +2,7 @@ import { addExpense, expensesIn, totalPenCents } from '../domain/expenses'
 import { formatPen } from '../domain/money'
 import { paydayReminderDue, periodFor } from '../domain/periods'
 import type { Ctx } from './app'
-import { backupNotice, limitLine, paydayForm, SAVE_ERROR } from './common'
+import { backupNotice, limitLine, paydayForm, perDayLine, SAVE_ERROR } from './common'
 import { h } from './dom'
 import { expenseForm } from './form'
 
@@ -31,11 +31,13 @@ export function renderAnotar(el: HTMLElement, ctx: Ctx): void {
     (input) => { ctx.view.draft = { ...input, date: input.date === ctx.today() ? '' : input.date } })
 
   el.replaceChildren(...[
-    h('header', { class: 'summary' },
-      h('div', {}, h('span', {}, 'Desde tu último sueldo'), h('strong', { testid: 'total' }, formatPen(total))),
-      h('div', {}, h('span', {}, 'Hoy'),
-        h('b', { testid: 'hoy' }, formatPen(totalPenCents(expenses.filter((e) => e.date === today)))))),
-    limitLine(total, data.limitCents),
+    h('header', { class: 'band' },
+      h('div', { class: 'summary' },
+        h('div', {}, h('span', {}, 'Desde tu último sueldo'), h('strong', { testid: 'total' }, formatPen(total))),
+        h('div', {}, h('span', {}, 'Hoy'),
+          h('b', { testid: 'hoy' }, formatPen(totalPenCents(expenses.filter((e) => e.date === today)))))),
+      limitLine(total, data.limitCents),
+      perDayLine(total, data, today)),
     paydayReminderDue(data.paydays, today)
       ? h('div', { class: 'notice' }, '¿Ya te pagaron? Marca la fecha.', paydayForm(ctx, 'Ya me pagaron', 'ya-me-pagaron'))
       : null,

@@ -2,10 +2,11 @@ import { addDays } from '../domain/dates'
 import { deleteExpense, expensesIn, totalPenCents, updateExpense } from '../domain/expenses'
 import { formatPen } from '../domain/money'
 import { listPeriods, type Period } from '../domain/periods'
+import { versusPrevious } from '../domain/pace'
 import { byCategory } from '../domain/summary'
-import { METHODS, type Expense, type ISODate } from '../domain/types'
+import { METHODS, type AppData, type Expense, type ISODate } from '../domain/types'
 import type { Ctx } from './app'
-import { bar, categoryColor, errorBox, limitLine, SAVE_ERROR, shortDate } from './common'
+import { bar, categoryColor, errorBox, limitLine, perDayLine, SAVE_ERROR, shortDate } from './common'
 import { h } from './dom'
 import { expenseForm } from './form'
 
@@ -23,13 +24,16 @@ export function renderMes(el: HTMLElement, ctx: Ctx): void {
   const days = [...new Set(expenses.map((e) => e.date))]
 
   el.replaceChildren(...[
-    h('div', { class: 'period' },
-      step('periodo-anterior', '‹', 'Periodo anterior', index + 1),
-      h('span', { testid: 'periodo' }, periodName(period)),
-      step('periodo-siguiente', '›', 'Periodo siguiente', index - 1)),
-    h('header', { class: 'summary' },
-      h('div', {}, h('span', {}, 'Gastado'), h('strong', { testid: 'total' }, formatPen(total)))),
-    limitLine(total, data.limitCents),
+    h('header', { class: 'band' },
+      h('div', { class: 'period' },
+        step('periodo-anterior', '‹', 'Periodo anterior', index + 1),
+        h('span', { testid: 'periodo' }, periodName(period)),
+        step('periodo-siguiente', '›', 'Periodo siguiente', index - 1)),
+      h('div', { class: 'summary' },
+        h('div', {}, h('span', {}, 'Gastado'), h('strong', { testid: 'total' }, formatPen(total)))),
+      limitLine(total, data.limitCents),
+      index === 0 ? perDayLine(total, data, ctx.today()) : null,
+      comparisonLine(data, index, ctx.today())),
     expenses.length ? h('ul', { class: 'breakdown' }, ...byCategory(expenses, data.categories).map((c) =>
       h('li', { style: categoryColor(data.categories, c.id) },
         h('span', {}, c.name), h('b', {}, formatPen(c.cents)), bar(c.cents / total)))) : null,
@@ -43,6 +47,16 @@ export function renderMes(el: HTMLElement, ctx: Ctx): void {
     }),
     expenses.length ? null : h('p', { class: 'empty' }, 'Aún no hay gastos en este periodo. Anota el primero en Anotar.'),
   ].filter((n) => n !== null))
+}
+
+function comparisonLine(data: AppData, index: number, today: ISODate): HTMLElement | null {
+  const result = versusPrevious(data.expenses, data.paydays, index, today)
+  if (!result) return null
+  const { diffCents, sameDays } = result
+  const than = sameDays ? 'a estas alturas del periodo anterior' : 'en el periodo anterior'
+  const text = diffCents === 0 ? `Igual que ${than}`
+    : `${formatPen(Math.abs(diffCents))} ${diffCents > 0 ? 'más' : 'menos'} que ${than}`
+  return h('p', { testid: 'comparacion', class: 'comparison' }, text)
 }
 
 function periodName(p: Period): string {
