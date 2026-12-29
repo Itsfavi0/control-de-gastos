@@ -1,4 +1,6 @@
+import { formatPen } from '../domain/money'
 import { addPayday } from '../domain/periods'
+import { limitStatus } from '../domain/summary'
 import type { AppData } from '../domain/types'
 import { backupDue, backupFileName, parseBackup, serializeBackup } from '../storage/backup'
 import type { Ctx } from './app'
@@ -61,4 +63,14 @@ export function backupNotice(ctx: Ctx): HTMLElement | null {
   if (!backupDue(ctx.get(), ctx.today())) return null
   return h('div', { testid: 'aviso-respaldo', class: 'notice' },
     'Hace 14 días o más que no guardas un respaldo.', backupButton(ctx))
+}
+
+export function limitLine(totalCents: number, limitCents: number | null): HTMLElement | null {
+  const status = limitStatus(totalCents, limitCents)
+  if (!status) return null
+  const { remainingCents: left, level } = status
+  const message = level === 'over'
+    ? (left === 0 ? 'Llegaste al tope' : `Te pasaste del tope por ${formatPen(-left)}`)
+    : `${level === 'warn' ? 'Cerca del tope: te' : 'Te'} quedan ${formatPen(left)}`
+  return h('p', { testid: 'tope', class: level }, message)
 }

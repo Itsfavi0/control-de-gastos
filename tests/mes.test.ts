@@ -35,3 +35,21 @@ test('borrar pide confirmación', () => {
   expect(stored(s).expenses).toHaveLength(0)
   expect(text('total')).toBe('S/ 0.00')
 })
+test('periodos anteriores, incluido lo previo al primer sueldo', () => {
+  openMes({ paydays: ['2026-11-20', '2026-12-21'], expenses: [expense(),
+    expense({ id: 'nov', date: '2026-11-25', amountCents: 500 }),
+    expense({ id: 'oct', date: '2026-10-01', amountCents: 700 })] })
+  expect($('periodo-siguiente').hasAttribute('disabled')).toBe(true)
+  click('periodo-anterior')
+  expect(text('total')).toBe('S/ 5.00')
+  click('periodo-anterior')
+  expect(text('periodo')).toBe('Antes del primer sueldo')
+  expect(text('total')).toBe('S/ 7.00')
+  expect($('periodo-anterior').hasAttribute('disabled')).toBe(true)
+})
+test('tope: cuánto queda, con texto de aviso', () => {
+  openMes({ limitCents: 2000 })
+  expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
+  click('tab-anotar')
+  expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
+})

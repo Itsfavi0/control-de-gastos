@@ -1,20 +1,42 @@
 import { deleteExpense, expensesIn, totalPenCents, updateExpense } from '../domain/expenses'
 import { formatPen } from '../domain/money'
-import { periodFor } from '../domain/periods'
+import { listPeriods, type Period } from '../domain/periods'
+import { byCategory } from '../domain/summary'
 import { METHODS, type Expense } from '../domain/types'
 import type { Ctx } from './app'
-import { SAVE_ERROR } from './common'
+import { limitLine, SAVE_ERROR } from './common'
 import { h } from './dom'
 import { expenseForm } from './form'
 
 export const shortDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
-export function renderMes(el: HTMLElement, ctx: Ctx): void {
+export function renderMes(el: HTMLElement, ctx: Ctx, index = 0): void {
   const data = ctx.get()
-  const expenses = expensesIn(data, periodFor(ctx.today(), data.paydays))
-  el.replaceChildren(
-    h('header', {}, 'Total', h('strong', { testid: 'total' }, formatPen(totalPenCents(expenses)))),
-    ...(expenses.length ? expenses.map((e) => row(el, ctx, e)) : [h('p', {}, 'Todavía no hay gastos.')]))
+  // El periodo de "antes del primer sueldo" solo aparece si tiene gastos.
+  const periods = listPeriods(data.paydays).filter((p) => p.start !== null || expensesIn(data, p).length > 0)
+  const period = periods[index]!
+  const expenses = expensesIn(data, period)
+  const total = totalPenCents(expenses)
+  const step = (testid: string, label: string, to: number) => h('button',
+    { testid, disabled: to < 0 || to >= periods.length, click: () => renderMes(el, ctx, to) }, label)
+
+  el.replaceChildren(...[
+    h('div', { class: 'row' },
+      step('periodo-anterior', '‹ Anterior', index + 1),
+      h('span', { testid: 'periodo' }, periodName(period)),
+      step('periodo-siguiente', 'Siguiente ›', index - 1)),
+    h('header', {}, 'Total', h('strong', { testid: 'total' }, formatPen(total))),
+    limitLine(total, data.limitCents),
+    ...byCategory(expenses, data.categories).map((c) =>
+      h('div', { class: 'row' }, h('span', {}, c.name), h('span', {}, formatPen(c.cents)))),
+    h('h2', {}, 'Gastos'),
+    ...(expenses.length ? expenses.map((e) => row(el, ctx, e)) : [h('p', {}, 'Todavía no hay gastos.')]),
+  ].filter((n) => n !== null))
+}
+
+function periodName(p: Period): string {
+  if (p.start === null) return 'Antes del primer sueldo'
+  return `${shortDate(p.start)} – ${p.end ? shortDate(p.end) : 'hoy'}`
 }
 
 function row(el: HTMLElement, ctx: Ctx, e: Expense): HTMLElement {

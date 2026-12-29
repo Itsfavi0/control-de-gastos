@@ -2,7 +2,7 @@ import { addExpense, expensesIn, totalPenCents } from '../domain/expenses'
 import { formatPen } from '../domain/money'
 import { paydayReminderDue, periodFor } from '../domain/periods'
 import type { Ctx } from './app'
-import { backupNotice, paydayForm, SAVE_ERROR } from './common'
+import { backupNotice, limitLine, paydayForm, SAVE_ERROR } from './common'
 import { h } from './dom'
 import { expenseForm } from './form'
 
@@ -23,6 +23,7 @@ export function renderAnotar(el: HTMLElement, ctx: Ctx): void {
 
   el.replaceChildren(...[
     h('header', {}, 'Desde tu último sueldo', h('strong', { testid: 'total' }, formatPen(total))),
+    limitLine(total, data.limitCents),
     paydayReminderDue(data.paydays, today)
       ? h('div', { class: 'notice' }, '¿Ya te pagaron? Marca la fecha.', paydayForm(ctx, 'Ya me pagaron', 'ya-me-pagaron'))
       : null,

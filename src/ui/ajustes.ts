@@ -1,3 +1,4 @@
+import { parseAmount } from '../domain/money'
 import { addPayday } from '../domain/periods'
 import type { ISODate } from '../domain/types'
 import type { Ctx } from './app'
@@ -7,11 +8,29 @@ import { h } from './dom'
 export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
   el.replaceChildren(...[
     backupNotice(ctx),
+    limitSection(ctx),
     rateSection(ctx),
     paydaySection(ctx),
     h('div', { class: 'stack' }, h('h2', {}, 'Respaldo'),
       backupButton(ctx), restoreControl((restored) => ctx.set(restored), ctx)),
   ].filter((n) => n !== null))
+}
+
+function limitSection(ctx: Ctx): HTMLElement {
+  const limit = ctx.get().limitCents
+  const input = h('input', { testid: 'tope-monto', inputmode: 'decimal', placeholder: 'Sin tope',
+    value: limit === null ? '' : (limit / 100).toFixed(2) })
+  const error = h('p', { class: 'error', role: 'alert' })
+  const save = () => {
+    const limitCents = input.value.trim() === '' ? null : parseAmount(input.value)
+    if (input.value.trim() !== '' && limitCents === null)
+      return void (error.textContent = 'Escribe un monto válido, sin separador de miles')
+    if (!ctx.set({ ...ctx.get(), limitCents })) return void (error.textContent = SAVE_ERROR)
+    ctx.refresh()
+  }
+  return h('div', { class: 'stack' }, h('h2', {}, 'Tope mensual'),
+    h('label', {}, 'Máximo a gastar en soles (opcional)', input),
+    h('button', { testid: 'guardar-tope', click: save }, 'Guardar tope'), error)
 }
 
 function rateSection(ctx: Ctx): HTMLElement {
