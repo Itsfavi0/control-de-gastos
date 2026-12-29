@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { afterEach, expect, test, vi } from 'vitest'
+import { $, change, click, expense, open, stored, text, type } from './ui'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const openAjustes = (data = {}) => {
+  const s = open(data)
+  click('tab-ajustes')
+  return s
+}
+const shareWith = (share: () => Promise<void>) =>
+  vi.stubGlobal('navigator', { canShare: () => true, share })
+const pick = (content: string) => {
+  Object.defineProperty($('restaurar'), 'files', { value: [new File([content], 'r.json')], configurable: true })
+  $('restaurar').dispatchEvent(new Event('change'))
+}
+
+test('tipo de cambio', () => {
+  const s = openAjustes()
+  type('tipo-cambio', '3,755')
+  click('guardar-cambio')
+  expect(stored(s).usdRate).toBe(3.755)
+  type('tipo-cambio', 'abc')
+  click('guardar-cambio')
+  expect(stored(s).usdRate).toBe(3.755)
+  expect(text('error-cambio')).toBe('Escribe un número, por ejemplo 3.75')
+})
+test('compartir cancelado no cuenta como respaldo', async () => {
+  shareWith(() => Promise.reject(Object.assign(new Error(), { name: 'AbortError' })))
+  const s = openAjustes({ expenses: [expense()] })
+  click('respaldar')
+  await new Promise((r) => setTimeout(r))
+  expect(stored(s).lastBackupAt).toBeNull()
+})
+test('compartir completado marca el respaldo', async () => {
+  shareWith(() => Promise.resolve())
+  const s = openAjustes({ expenses: [expense()] })
+  click('respaldar')
+  await vi.waitFor(() => expect(stored(s).lastBackupAt).toBe('2026-12-29'))
+})
+test('restaurar un archivo inválido no cambia nada', async () => {
+  const s = openAjustes({ expenses: [expense()] })
+  pick('hola')
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Este archivo no es un respaldo válido'))
+  expect(stored(s).expenses).toHaveLength(1)
+})
+test('restaurar un respaldo válido reemplaza los datos tras confirmar', async () => {
+  vi.stubGlobal('confirm', () => true)
+  const s = openAjustes({ expenses: [expense()] })
+  pick(JSON.stringify({ ...stored(s), expenses: [] }))
+  await vi.waitFor(() => expect(stored(s).expenses).toHaveLength(0))
+})
+test('fechas de pago: añadir, corregir, borrar, nunca la última', () => {
+  const s = openAjustes()
+  expect($('borrar-pago-2026-12-21').hasAttribute('disabled')).toBe(true)
+  type('nuevo-pago', '2026-11-20')
+  click('agregar-pago')
+  change('pago-2026-12-21', '2026-12-22')
+  expect(stored(s).paydays).toEqual(['2026-11-20', '2026-12-22'])
+  change('pago-2026-12-22', '2027-01-05')
+  expect(stored(s).paydays).toEqual(['2026-11-20', '2026-12-22'])
+  click('borrar-pago-2026-11-20')
+  expect(stored(s).paydays).toEqual(['2026-12-22'])
+})
+test('aviso de respaldo en Anotar y Ajustes', () => {
+  open({ expenses: [expense({ createdAt: '2026-12-01' })] })
+  expect($('aviso-respaldo')).not.toBeNull()
+  click('tab-ajustes')
+  expect($('aviso-respaldo')).not.toBeNull()
+})
