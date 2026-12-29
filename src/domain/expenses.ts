@@ -22,16 +22,18 @@ function validate(data: AppData, input: ExpenseInput, today: ISODate, previous?:
   const fail = (error: string) => ({ ok: false as const, error })
   const amountCents = parseAmount(input.amount)
   if (amountCents === null) return fail('Escribe un monto válido')
-  if (!input.categoryId) return fail('Elige una categoría')
+  if (!data.categories.some((c) => c.id === input.categoryId)) return fail('Elige una categoría')
   let rate: number | null = null
   if (input.currency === 'USD') {
     rate = input.rate !== undefined ? parseRate(input.rate)
       : previous?.currency === 'USD' ? previous.rate : data.usdRate
-    if (!rate) return fail('Pon el tipo de cambio en Ajustes')
+    if (!rate) return fail(input.rate === undefined ? 'Pon el tipo de cambio en Ajustes'
+      : 'Escribe un tipo de cambio válido')
   }
   if (!input.date) return fail('Elige una fecha')
   if (input.date > today) return fail('La fecha no puede ser futura')
-  const { currency, categoryId, method, date } = input
+  const { currency, method, date } = input
+  const categoryId = input.categoryId!
   return { ok: true, fields: { amountCents, currency, rate, categoryId, method, date, note: input.note.trim() } }
 }
 

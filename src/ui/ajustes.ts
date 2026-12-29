@@ -19,7 +19,11 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
     h('div', { class: 'stack card' }, h('h2', {}, 'Respaldo'),
       backupButton(ctx),
       csvExport(ctx),
-      restoreControl((restored) => ctx.set(restored), ctx, ctx.get)),
+      restoreControl((restored) => {
+        if (!ctx.set(restored)) return false
+        ctx.view.draft = null
+        return true
+      }, ctx, ctx.get)),
   ].filter((n) => n !== null))
 }
 
@@ -112,7 +116,12 @@ function categorySection(ctx: Ctx): HTMLElement {
   }
   const rows = ctx.get().categories.map((c) => {
     const name = h('input', { testid: `nombre-${c.id}`, value: c.name, 'aria-label': 'Nombre de la categoría' })
-    name.addEventListener('change', () => apply(renameCategory(ctx.get(), c.id, name.value)))
+    // Sin redibujar: el cambio llega al tocar otra cosa, y redibujar se tragaría ese toque.
+    name.addEventListener('change', () => {
+      const result = renameCategory(ctx.get(), c.id, name.value)
+      if (!result.ok) return void (error.textContent = result.error)
+      error.textContent = ctx.set(result.data) ? '' : SAVE_ERROR
+    })
     return h('div', { class: 'row' }, name,
       h('button', { testid: `ocultar-${c.id}`, click: () => apply(setHidden(ctx.get(), c.id, !c.hidden)) },
         c.hidden ? 'Mostrar' : 'Ocultar'))

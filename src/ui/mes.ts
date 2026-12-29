@@ -67,6 +67,12 @@ function row(el: HTMLElement, ctx: Ctx, e: Expense): HTMLElement {
 }
 
 function renderEdit(el: HTMLElement, ctx: Ctx, e: Expense): void {
+  const listPosition = window.scrollY
+  const back = () => {
+    ctx.refresh()
+    window.scrollTo(0, listPosition)
+  }
+  ctx.view.editing = true
   const form = expenseForm(ctx,
     { amount: (e.amountCents / 100).toFixed(2), currency: e.currency, categoryId: e.categoryId,
       method: e.method, date: e.date, note: e.note, rate: String(e.rate ?? ctx.get().usdRate ?? '') },
@@ -74,7 +80,7 @@ function renderEdit(el: HTMLElement, ctx: Ctx, e: Expense): void {
       const result = updateExpense(ctx.get(), e.id, input, ctx.today())
       if (!result.ok) return result.error
       if (!ctx.set(result.data)) return SAVE_ERROR
-      ctx.refresh()
+      back()
       ctx.notify('Cambios guardados')
       return null
     })
@@ -82,7 +88,7 @@ function renderEdit(el: HTMLElement, ctx: Ctx, e: Expense): void {
   const remove = () => {
     if (!confirm('¿Borrar este gasto?')) return
     if (!ctx.set(deleteExpense(ctx.get(), e.id))) return void (error.textContent = SAVE_ERROR)
-    ctx.refresh()
+    back()
     ctx.notify('Gasto borrado')
   }
   el.replaceChildren(
@@ -90,6 +96,7 @@ function renderEdit(el: HTMLElement, ctx: Ctx, e: Expense): void {
     form,
     error,
     h('div', { class: 'row edit-actions' },
-      h('button', { click: () => ctx.refresh() }, 'Cancelar'),
+      h('button', { click: back }, 'Cancelar'),
       h('button', { testid: 'borrar', class: 'danger', click: remove }, 'Borrar gasto')))
+  window.scrollTo(0, 0)
 }

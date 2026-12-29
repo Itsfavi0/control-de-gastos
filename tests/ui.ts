@@ -6,6 +6,7 @@ import { mem } from './helpers'
 export const HOY = '2026-12-29'
 
 export function open(data: Partial<AppData> | null = {}, storage?: Storage) {
+  window.scrollTo = () => {}
   const init = data === null ? undefined : JSON.stringify({ ...defaultData(), paydays: ['2026-12-21'], ...data })
   const s = storage ?? mem(init ? { 'control-gastos': init } : {})
   document.body.innerHTML = '<main id="app"></main>'

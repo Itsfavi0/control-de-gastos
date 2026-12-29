@@ -31,7 +31,7 @@ label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 label input { color: var(--ink); }
 [hidden] { display: none !important; }
 
-.summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+.summary { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
 .summary span { display: block; font-size: 14px; color: var(--muted); }
 .summary strong, .summary b, .amount, .currency { font-family: ui-rounded, system-ui, sans-serif; }
 .summary strong { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
@@ -70,7 +70,8 @@ label input { color: var(--ink); }
 .danger { color: var(--danger); }
 .notice { display: grid; gap: 8px; background: var(--surface); border: 2px solid var(--warn);
   border-radius: 14px; padding: 12px; margin-bottom: 12px; }
-.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.row input { flex: 1 1 9rem; width: auto; }
 .row button { flex: none; }
 .edit-actions { margin-top: 12px; }
 
@@ -79,7 +80,7 @@ label input { color: var(--ink); }
 .period button { min-width: 46px; font-size: 24px; line-height: 1; }
 .breakdown { list-style: none; margin: 0 0 8px; padding: 14px; display: grid; gap: 12px;
   background: var(--surface); border-radius: 16px; }
-.breakdown li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+.breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; gap: 4px 8px; }
 .breakdown .bar { grid-column: 1 / -1; }
 .breakdown .bar i { background: hsl(var(--hue) 62% var(--mark)); }
 .day { display: flex; justify-content: space-between; margin: 18px 4px 8px; font-size: 14px; color: var(--muted); }

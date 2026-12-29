@@ -17,7 +17,7 @@ export interface Ctx {
   /** Muestra una confirmación breve. */
   notify(message: string): void
   /** Lo que sobrevive a un redibujado: el gasto a medio anotar y el periodo que se mira. */
-  view: { draft: ExpenseInput | null; period: number }
+  view: { draft: ExpenseInput | null; period: number; editing: boolean }
 }
 
 const TABS = [
@@ -36,7 +36,7 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
   const toast = h('div', { testid: 'aviso', class: 'toast', role: 'status' })
   let toastTimer: ReturnType<typeof setTimeout> | undefined
   const ctx: Ctx = {
-    view: { draft: null, period: 0 },
+    view: { draft: null, period: 0, editing: false },
     notify(message) {
       toast.textContent = message
       clearTimeout(toastTimer)
@@ -54,6 +54,7 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
 
   function refresh(): void {
     renderedOn = today()
+    ctx.view.editing = false
     if (data.paydays.length === 0) {
       root.replaceChildren(
         h('h1', {}, '¿Cuándo te pagaron por última vez?'),
@@ -66,7 +67,12 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
     const nav = h('nav', {}, ...TABS.map((t) => h('button', {
       testid: `tab-${t.id}`,
       'aria-current': t === tab ? 'page' : 'false',
-      click: () => { tab = t; ctx.view.period = 0; refresh() },
+      click: () => {
+        tab = t
+        ctx.view.period = 0
+        refresh()
+        window.scrollTo(0, 0)
+      },
     }, icon(t.icon), t.name)))
     root.replaceChildren(view, nav, toast)
     tab.render(view, ctx)
@@ -74,7 +80,7 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
 
   // Si la app quedó abierta de un día para otro, la fecha por defecto se renueva.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && today() !== renderedOn) refresh()
+    if (!document.hidden && !ctx.view.editing && today() !== renderedOn) refresh()
   })
   refresh()
 }
