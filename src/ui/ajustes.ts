@@ -5,7 +5,7 @@ import { addPayday } from '../domain/periods'
 import type { ISODate } from '../domain/types'
 import { toCsv } from '../storage/csv'
 import type { Ctx } from './app'
-import { backupButton, backupNotice, restoreControl, SAVE_ERROR } from './common'
+import { backupButton, backupNotice, restoreControl, SAVE_ERROR, SHARE_ERROR } from './common'
 import { h } from './dom'
 import { shareFile } from './share'
 
@@ -18,10 +18,18 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
     categorySection(ctx),
     h('div', { class: 'stack' }, h('h2', {}, 'Respaldo'),
       backupButton(ctx),
-      h('button', { click: () => void shareFile(`gastos-${ctx.today()}.csv`, toCsv(ctx.get()), 'text/csv') },
-        'Exportar a CSV'),
-      restoreControl((restored) => ctx.set(restored), ctx)),
+      csvExport(ctx),
+      restoreControl((restored) => ctx.set(restored), ctx, ctx.get)),
   ].filter((n) => n !== null))
+}
+
+function csvExport(ctx: Ctx): HTMLElement {
+  const error = h('p', { class: 'error', role: 'alert' })
+  const run = async () => {
+    const result = await shareFile(`gastos-${ctx.today()}.csv`, toCsv(ctx.get()), 'text/csv')
+    error.textContent = result === 'failed' ? SHARE_ERROR : ''
+  }
+  return h('div', { class: 'stack' }, h('button', { click: () => void run() }, 'Exportar a CSV'), error)
 }
 
 function limitSection(ctx: Ctx): HTMLElement {
@@ -65,6 +73,7 @@ function paydaySection(ctx: Ctx): HTMLElement {
   const change = (remove: ISODate | null, add: ISODate | null) => {
     const data = ctx.get()
     let next = data.paydays.filter((d) => d !== remove)
+    if (add !== null && next.includes(add)) return void (error.textContent = 'Ya tienes un pago en esa fecha')
     try {
       if (add !== null) next = addPayday(next, add, ctx.today())
     } catch (e) {
@@ -78,8 +87,10 @@ function paydaySection(ctx: Ctx): HTMLElement {
   const rows = paydays.map((day) => {
     const input = h('input', { testid: `pago-${day}`, type: 'date', max: ctx.today(), value: day,
       'aria-label': 'Fecha de pago' })
-    input.addEventListener('change', () => { if (input.value) change(day, input.value) })
+    // Se guarda con un botón: el selector de iOS avisa cambios mientras aún se está eligiendo.
     return h('div', { class: 'row' }, input,
+      h('button', { testid: `guardar-pago-${day}`,
+        click: () => { if (input.value && input.value !== day) change(day, input.value) } }, 'Guardar'),
       h('button', { testid: `borrar-pago-${day}`, disabled: paydays.length === 1,
         click: () => change(day, null) }, 'Borrar'))
   })

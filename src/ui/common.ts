@@ -9,6 +9,8 @@ import { shareFile } from './share'
 
 export const SAVE_ERROR = 'No se pudo guardar. Revisa el espacio del teléfono.'
 
+export const SHARE_ERROR = 'No se pudo compartir el archivo. Inténtalo otra vez.'
+
 export const errorBox = () => h('p', { testid: 'error', class: 'error', role: 'alert' })
 
 export function paydayForm(ctx: Ctx, buttonText: string, buttonId: string): HTMLElement {
@@ -24,7 +26,15 @@ export function paydayForm(ctx: Ctx, buttonText: string, buttonId: string): HTML
   return h('div', { class: 'payday' }, date, h('button', { testid: buttonId, click: save }, buttonText), error)
 }
 
-export function restoreControl(onData: (data: AppData) => boolean, ctx: Pick<Ctx, 'refresh'>): HTMLElement {
+function summary(data: AppData): string {
+  const count = data.expenses.length
+  const last = data.expenses.map((e) => e.date).sort().at(-1)
+  return `${count} ${count === 1 ? 'gasto' : 'gastos'}${last ? `, el último del ${shortDate(last)}` : ''}.`
+}
+
+/** current devuelve los datos que se perderían; null si no se pueden leer o no hay. */
+export function restoreControl(onData: (data: AppData) => boolean, ctx: Pick<Ctx, 'refresh'>,
+  current: () => AppData | null = () => null): HTMLElement {
   const error = errorBox()
   const input = h('input', { testid: 'restaurar', type: 'file', accept: '.json,application/json' })
   input.addEventListener('change', () => {
@@ -35,7 +45,10 @@ export function restoreControl(onData: (data: AppData) => boolean, ctx: Pick<Ctx
       const result = parseBackup(String(reader.result))
       input.value = ''
       if (!result.ok) return void (error.textContent = result.error)
-      if (!confirm('Se reemplazarán todos los datos de la app por los del respaldo. ¿Continuar?')) return
+      const now = current()
+      const message = ['Se reemplazarán todos los datos de la app por los del respaldo.',
+        `Respaldo: ${summary(result.data)}`, now && `Ahora tienes: ${summary(now)}`, '¿Continuar?']
+      if (!confirm(message.filter(Boolean).join('\n'))) return
       if (!onData(result.data)) return void (error.textContent = SAVE_ERROR)
       ctx.refresh()
     }
@@ -45,7 +58,8 @@ export function restoreControl(onData: (data: AppData) => boolean, ctx: Pick<Ctx
 }
 
 export function backupButton(ctx: Ctx): HTMLElement {
-  return h('button', {
+  const error = errorBox()
+  const button = h('button', {
     testid: 'respaldar',
     class: 'secondary',
     click: async () => {
@@ -53,10 +67,12 @@ export function backupButton(ctx: Ctx): HTMLElement {
       const data = { ...ctx.get(), lastBackupAt: today }
       const result = await shareFile(backupFileName(today), serializeBackup(data), 'application/json')
       if (result === 'cancelled') return
+      if (result === 'failed') return void (error.textContent = SHARE_ERROR)
       ctx.set({ ...ctx.get(), lastBackupAt: today })
       ctx.refresh()
     },
   }, 'Guardar respaldo')
+  return h('div', { class: 'stack' }, button, error)
 }
 
 export function backupNotice(ctx: Ctx): HTMLElement | null {
@@ -74,3 +90,5 @@ export function limitLine(totalCents: number, limitCents: number | null): HTMLEl
     : `${level === 'warn' ? 'Cerca del tope: te' : 'Te'} quedan ${formatPen(left)}`
   return h('p', { testid: 'tope', class: level }, message)
 }
+
+export const shortDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`

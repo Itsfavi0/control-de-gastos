@@ -4,11 +4,9 @@ import { listPeriods, type Period } from '../domain/periods'
 import { byCategory } from '../domain/summary'
 import { METHODS, type Expense } from '../domain/types'
 import type { Ctx } from './app'
-import { limitLine, SAVE_ERROR } from './common'
+import { errorBox, limitLine, SAVE_ERROR, shortDate } from './common'
 import { h } from './dom'
 import { expenseForm } from './form'
-
-export const shortDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
 export function renderMes(el: HTMLElement, ctx: Ctx, index = 0): void {
   const data = ctx.get()
@@ -61,12 +59,16 @@ function renderEdit(el: HTMLElement, ctx: Ctx, e: Expense): void {
       ctx.refresh()
       return null
     })
+  const error = errorBox()
   const remove = () => {
-    if (confirm('¿Borrar este gasto?') && ctx.set(deleteExpense(ctx.get(), e.id))) ctx.refresh()
+    if (!confirm('¿Borrar este gasto?')) return
+    if (!ctx.set(deleteExpense(ctx.get(), e.id))) return void (error.textContent = SAVE_ERROR)
+    ctx.refresh()
   }
   el.replaceChildren(
     h('h2', {}, 'Editar gasto'),
     form,
+    error,
     h('div', { class: 'row' },
       h('button', { click: () => ctx.refresh() }, 'Cancelar'),
       h('button', { testid: 'borrar', class: 'over', click: remove }, 'Borrar')))

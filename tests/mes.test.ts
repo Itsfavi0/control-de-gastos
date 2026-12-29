@@ -53,3 +53,11 @@ test('tope: cuánto queda, con texto de aviso', () => {
   click('tab-anotar')
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
 })
+test('si no se puede borrar, se avisa', () => {
+  const s = openMes()
+  s.setItem = () => { throw new Error('QuotaExceededError') }
+  click('gasto-a')
+  vi.stubGlobal('confirm', () => true)
+  click('borrar')
+  expect(document.body.textContent).toContain('No se pudo guardar')
+})

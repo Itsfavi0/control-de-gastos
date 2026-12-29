@@ -1,8 +1,10 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: './',
+  // Las pruebas corren en hora de Lima, también en GitHub (que usa UTC).
+  test: { env: { TZ: 'America/Lima' } },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',

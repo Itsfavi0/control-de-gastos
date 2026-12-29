@@ -1,4 +1,4 @@
-export type Shared = 'shared' | 'cancelled' | 'downloaded'
+export type Shared = 'shared' | 'cancelled' | 'downloaded' | 'failed'
 
 export async function shareFile(name: string, content: string, mime: string): Promise<Shared> {
   const file = new File([content], name, { type: mime })
@@ -7,7 +7,7 @@ export async function shareFile(name: string, content: string, mime: string): Pr
       await navigator.share({ files: [file] })
       return 'shared'
     } catch (error) {
-      if ((error as Error).name === 'AbortError') return 'cancelled'
+      return (error as Error).name === 'AbortError' ? 'cancelled' : 'failed'
     }
   }
   const url = URL.createObjectURL(file)
