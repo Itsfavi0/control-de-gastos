@@ -1,5 +1,5 @@
 import { toPenCents } from '../domain/money'
-import { METHODS, type AppData } from '../domain/types'
+import type { AppData, Currency } from '../domain/types'
 
 /** Comilla delante de = + - @ para que Excel no lo ejecute como fórmula. */
 function cell(value: string): string {
@@ -10,16 +10,18 @@ function cell(value: string): string {
 const money = (cents: number) => (cents / 100).toFixed(2)
 
 export function toCsv(data: AppData): string {
-  const header = 'fecha,monto,moneda,tipo_cambio,monto_soles,categoria,medio_pago,nota'
-  const rows = [...data.expenses].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [
-    e.date,
-    money(e.amountCents),
-    e.currency,
-    e.rate?.toString() ?? '',
-    money(toPenCents(e.amountCents, e.currency, e.rate)),
-    cell(data.categories.find((c) => c.id === e.categoryId)?.name ?? 'Sin categoría'),
-    METHODS.find((m) => m.id === e.method)!.name,
-    cell(e.note),
-  ].join(','))
-  return `\uFEFF${[header, ...rows].join('\r\n')}\r\n`
+  const account = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? 'Sin cuenta'
+  const row = (kind: string, date: string, cents: number, currency: Currency, rate: number | null,
+    category: string, accounts: string, note: string) => ({ date, line: [date, kind, money(cents), currency,
+    rate?.toString() ?? '', money(toPenCents(cents, currency, rate)), cell(category), cell(accounts), cell(note)].join(',') })
+  const rows = [
+    ...data.expenses.map((e) => row('gasto', e.date, e.amountCents, e.currency, e.rate,
+      data.categories.find((c) => c.id === e.categoryId)?.name ?? 'Sin categoría', account(e.accountId), e.note)),
+    ...data.incomes.map((i) => row('ingreso', i.date, i.amountCents, i.currency, i.rate,
+      i.salary ? 'Sueldo' : '', account(i.accountId), i.note)),
+    ...data.transfers.map((t) => row('transferencia', t.date, t.amountCents, 'PEN', null,
+      '', `${account(t.fromId)} a ${account(t.toId)}`, t.note)),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+  const header = 'fecha,tipo,monto,moneda,tipo_cambio,monto_soles,categoria,cuenta,nota'
+  return `\uFEFF${[header, ...rows.map((r) => r.line)].join('\r\n')}\r\n`
 }

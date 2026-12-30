@@ -20,7 +20,7 @@ test('anotar actualiza el total y vacía el monto', () => {
   type('monto', '18,50')
   click('categoria-comida')
   click('guardar')
-  expect(text('total')).toBe('S/ 18.50')
+  expect(text('gastado')).toBe('- S/ 18.50')
   click('tab-anotar')
   expect($('monto').value).toBe('')
   expect(stored(s).expenses).toHaveLength(1)
@@ -52,13 +52,15 @@ test('si no se puede guardar avisa y conserva lo escrito', () => {
   expect(text('error')).toContain('No se pudo guardar')
   expect($('monto').value).toBe('9')
   click('cerrar')
-  expect(text('total')).toBe('S/ 0.00')
+  expect(text('gastado')).toBe('- S/ 0.00')
 })
-test('recordatorio de sueldo', () => {
+test('recordatorio de sueldo: se anota como ingreso y abre el periodo', () => {
   const s = open({ paydays: ['2026-11-20'] })
-  type('fecha-pago', '2026-12-21')
   click('ya-me-pagaron')
-  expect(stored(s).paydays).toEqual(['2026-11-20', '2026-12-21'])
+  type('monto', '3000')
+  click('guardar')
+  expect(stored(s).paydays).toEqual(['2026-11-20', '2026-12-29'])
+  expect(stored(s).incomes[0]).toMatchObject({ amountCents: 300000, salary: true })
   expect($('ya-me-pagaron')).toBeNull()
 })
 test('datos corruptos: pantalla de recuperación sin escribir nada', () => {

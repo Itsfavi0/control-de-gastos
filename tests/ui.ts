@@ -29,4 +29,4 @@ export const stored = (s: Storage) => {
   return r.data
 }
 export const expense = (patch = {}) => ({ id: 'a', amountCents: 1800, currency: 'PEN' as const, rate: null,
-  categoryId: 'comida', method: 'qr' as const, date: HOY, note: '', createdAt: HOY, ...patch })
+  categoryId: 'comida', accountId: 'debito', date: HOY, note: '', createdAt: HOY, ...patch })

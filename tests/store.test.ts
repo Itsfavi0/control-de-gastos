@@ -23,9 +23,9 @@ test('si no se puede escribir devuelve false', () =>
   expect(saveData(fullStorage(), defaultData())).toBe(false))
 test('un gasto con campos mal formados no pasa la validación', () => {
   const good = { id: 'a', amountCents: 100, currency: 'PEN', rate: null, categoryId: 'comida',
-    method: 'efectivo', date: '2026-12-29', note: '', createdAt: '2026-12-29' }
+    accountId: 'efectivo', date: '2026-12-29', note: '', createdAt: '2026-12-29' }
   expect(isAppData({ ...defaultData(), expenses: [good] })).toBe(true)
   for (const patch of [{ amountCents: '100' }, { amountCents: -1 }, { currency: 'EUR' }, { date: 'ayer' },
-    { currency: 'USD', rate: null }, { method: 'cheque' }])
+    { currency: 'USD', rate: null }, { accountId: 3 }])
     expect(isAppData({ ...defaultData(), expenses: [{ ...good, ...patch }] })).toBe(false)
 })

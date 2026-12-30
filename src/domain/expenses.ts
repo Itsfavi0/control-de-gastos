@@ -1,12 +1,12 @@
 import { parseAmount, parseRate, toPenCents } from './money'
 import { inPeriod, type Period } from './periods'
-import type { AppData, Currency, Expense, ISODate, PaymentMethod } from './types'
+import type { AppData, Currency, Expense, ISODate } from './types'
 
 export interface ExpenseInput {
   amount: string
   currency: Currency
   categoryId: string | null
-  method: PaymentMethod
+  accountId: string
   date: ISODate
   note: string
   /** Solo al editar un gasto en dólares. */
@@ -32,16 +32,16 @@ function validate(data: AppData, input: ExpenseInput, today: ISODate, previous?:
   }
   if (!input.date) return fail('Elige una fecha')
   if (input.date > today) return fail('La fecha no puede ser futura')
-  const { currency, method, date } = input
+  const { currency, accountId, date } = input
   const categoryId = input.categoryId!
-  return { ok: true, fields: { amountCents, currency, rate, categoryId, method, date, note: input.note.trim() } }
+  return { ok: true, fields: { amountCents, currency, rate, categoryId, accountId, date, note: input.note.trim() } }
 }
 
 export function addExpense(data: AppData, input: ExpenseInput, today: ISODate): Result {
   const v = validate(data, input, today)
   if (!v.ok) return v
   const expense: Expense = { id: crypto.randomUUID(), createdAt: today, ...v.fields }
-  return { ok: true, data: { ...data, lastMethod: input.method, expenses: [...data.expenses, expense] } }
+  return { ok: true, data: { ...data, lastAccountId: input.accountId, expenses: [...data.expenses, expense] } }
 }
 
 export function updateExpense(data: AppData, id: string, input: ExpenseInput, today: ISODate): Result {

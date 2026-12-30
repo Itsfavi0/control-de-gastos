@@ -27,16 +27,17 @@ test('dos periodos cerrados se comparan completos', () => {
     .toEqual({ diffCents: -300, sameDays: false })
 })
 
-test('con tope, Anotar y Mes dicen cuánto se puede gastar por día', () => {
+test('con tope, Resumen dice cuánto se puede gastar por día', () => {
   open({ limitCents: 240000, expenses: [expense()] })
-  expect(text('por-dia')).toBe('S/ 99.25 por día hasta el 22/01')
   click('tab-mes')
   expect(text('por-dia')).toBe('S/ 99.25 por día hasta el 22/01')
 })
 test('sin tope o pasado del tope no hay cifra por día', () => {
   open({ expenses: [expense()] })
+  click('tab-mes')
   expect($('por-dia')).toBeNull()
   open({ limitCents: 1000, expenses: [expense()] })
+  click('tab-mes')
   expect($('por-dia')).toBeNull()
 })
 test('Mes muestra la comparación con el periodo anterior', () => {

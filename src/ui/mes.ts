@@ -19,6 +19,8 @@ export function renderMes(el: HTMLElement, ctx: Ctx): void {
     periodStepper(periods, index, (to) => { ctx.view.period = to; renderMes(el, ctx) }),
     h('div', { class: 'card' },
       h('p', { class: 'subtotal' }, h('span', {}, 'Gastado'), h('b', { testid: 'total' }, money(total))),
+      index === 0 ? h('p', { class: 'comparison' }, 'Hoy ', h('b', { testid: 'hoy' },
+        money(totalPenCents(expenses.filter((e) => e.date === ctx.today()))))) : null,
       limitLine(total, data.limitCents),
       index === 0 ? perDayLine(total, data, ctx.today()) : null,
       comparisonLine(data, index, ctx.today())),

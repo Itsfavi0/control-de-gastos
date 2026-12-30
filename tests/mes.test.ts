@@ -48,10 +48,8 @@ test('periodos anteriores, incluido lo previo al primer sueldo', () => {
   expect($('periodo-anterior').hasAttribute('disabled')).toBe(true)
 })
 test('tope: cuánto queda, con texto de aviso', () => {
-  openMes({ limitCents: 2000 })
+  open({ limitCents: 2000, expenses: [expense()] })
   click('tab-mes')
-  expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
-  click('tab-inicio')
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
 })
 test('si no se puede borrar, se avisa', () => {

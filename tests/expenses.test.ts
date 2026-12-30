@@ -3,7 +3,7 @@ import { addExpense, deleteExpense, expensesIn, totalPenCents, updateExpense, ty
 import { defaultData, type AppData } from '../src/domain/types'
 
 const HOY = '2026-12-29'
-const base: ExpenseInput = { amount: '18', currency: 'PEN', categoryId: 'comida', method: 'qr', date: HOY, note: '' }
+const base: ExpenseInput = { amount: '18', currency: 'PEN', categoryId: 'comida', accountId: 'debito', date: HOY, note: '' }
 
 function ok(r: ReturnType<typeof addExpense>): AppData {
   if (!r.ok) throw new Error(r.error)
@@ -22,10 +22,10 @@ test.each([
 test('agrega, recuerda el medio y no muta la entrada', () => {
   const before = defaultData()
   const after = ok(addExpense(before, base, HOY))
-  expect(after.lastMethod).toBe('qr')
+  expect(after.lastAccountId).toBe('debito')
   expect(after.expenses).toHaveLength(1)
   expect(before.expenses).toHaveLength(0)
-  expect(before.lastMethod).toBe('efectivo')
+  expect(before.lastAccountId).toBe('efectivo')
 })
 test('USD congela el tipo de cambio, también al editar', () => {
   const data = ok(addExpense({ ...defaultData(), usdRate: 3.5 }, { ...base, currency: 'USD', amount: '10' }, HOY))

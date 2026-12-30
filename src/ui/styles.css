@@ -1,21 +1,21 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --ink: #0e0e10; --muted: #6b6b73; --line: #ececee; --soft: #f5f5f6;
-  --warn: #8a5200; --danger: #b3261e; --tint: 90%; --mark: 38%;
+  --good: #137a4b; --warn: #8a5200; --danger: #b3261e; --tint: 90%; --mark: 38%;
   --nav: calc(64px + env(safe-area-inset-bottom));
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e0e10; --ink: #f4f4f5; --muted: #9b9ba3; --line: #27272b; --soft: #19191c;
-    --warn: #f0b354; --danger: #ff8a80; --tint: 20%; --mark: 70%;
+    --good: #5fd39a; --warn: #f0b354; --danger: #ff8a80; --tint: 20%; --mark: 70%;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%;
-  font: 16px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+  font: 15px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 #app { max-width: 480px; margin: 0 auto;
   padding: calc(18px + env(safe-area-inset-top)) 18px calc(var(--nav) + 36px); }
-h1 { font-size: 26px; letter-spacing: -.02em; margin: 0 0 14px; }
+h1 { font-size: 22px; letter-spacing: -.02em; margin: 0 0 14px; }
 h2 { font-size: 15px; margin: 0; }
 p { margin: 0; }
 input, button, select { font: inherit; font-size: 16px; min-height: 46px; border: 0; border-radius: 14px;
@@ -32,67 +32,79 @@ label input { color: var(--ink); }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
   stroke-linejoin: round; }
 
-/* Cabecera de Inicio: la cifra es lo único grande; todo lo demás, pequeño y en gris. */
+/* Inicio: la cifra es lo único grande; todo lo demás, fino y en gris. */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin-bottom: 14px; }
-.hero-label { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 600; }
-.eye { background: transparent; color: var(--muted); min-height: 36px; padding: 0 8px; display: grid; place-content: center; }
-.eye svg { width: 19px; height: 19px; }
-.total { grid-column: 1; font: 800 46px/1.1 ui-rounded, system-ui, sans-serif; letter-spacing: -.035em;
+.hero-label { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.eye { background: transparent; color: var(--muted); min-height: 32px; padding: 0 8px; display: grid; place-content: center; }
+.eye svg { width: 17px; height: 17px; }
+.total { grid-column: 1; font: 750 40px/1.1 ui-rounded, system-ui, sans-serif; letter-spacing: -.035em;
   overflow-wrap: anywhere; }
-.quick { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 8px; }
-.round { width: 44px; min-height: 44px; padding: 0; display: grid; place-content: center; border-radius: 50%;
-  background: var(--soft); font-size: 24px; line-height: 1; }
+.quick { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; }
+.round { width: 38px; min-height: 38px; padding: 0; display: grid; place-content: center; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--line); font-size: 20px; line-height: 1; }
+.round svg { width: 19px; height: 19px; }
 
-.facts { display: grid; gap: 6px; margin-bottom: 12px; }
-.facts:empty { display: none; }
-.limit { font-size: 14px; display: grid; gap: 6px; color: var(--muted); }
-.bar { height: 5px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.pills, .selectors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pill { border: 1px solid var(--line); border-radius: 40px; padding: 5px 13px; font-size: 14px; font-weight: 600; }
+.selectors { margin-bottom: 18px; }
+.selectors select { min-height: 36px; min-width: 0; max-width: 100%; border-radius: 10px; padding: 4px 10px;
+  font-weight: 600; }
+
+.limit { font-size: 13px; display: grid; gap: 6px; color: var(--muted); }
+.bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--ink); }
 .limit.warn { color: var(--warn); } .limit.warn i { background: var(--warn); }
 .limit.over { color: var(--danger); font-weight: 600; } .limit.over i { background: var(--danger); }
-.per-day, .comparison { font-size: 14px; color: var(--muted); }
-.per-day b { color: var(--ink); font-size: 16px; }
+.per-day, .comparison { font-size: 13px; color: var(--muted); }
+.per-day b, .comparison b { color: var(--ink); font-size: 15px; }
 
-.pills { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 20px; }
-.pill { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 40px;
-  border: 1px solid var(--line); border-radius: 40px; padding: 6px 14px; }
-.pills select { min-width: 0; width: 100%; min-height: 40px; border-radius: 40px; padding: 6px 12px; font-weight: 600; }
-
-.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: -8px; }
-.link { background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 0 2px; }
-.day { display: flex; justify-content: space-between; margin: 18px 4px 8px; font-size: 13px; font-weight: 600;
+.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.section-head h2 { font-size: 14px; }
+.link { background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 0 2px; min-height: 36px; }
+.day { display: flex; justify-content: space-between; margin: 16px 4px 8px; font-size: 12px; font-weight: 600;
   color: var(--muted); }
-.expense { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  min-height: 68px; padding: 10px 14px; margin-bottom: 8px; text-align: left; overflow-wrap: anywhere;
-  border-radius: 18px; font-weight: 600; }
-.expense small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.row-item, .bill { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 11px; min-height: 60px; padding: 10px 12px; margin-bottom: 7px; text-align: left; overflow-wrap: anywhere;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--bg); font-size: 14px; font-weight: 600; }
+.row-item small, .bill small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 .amount-col { text-align: right; }
-.empty { color: var(--muted); text-align: center; padding: 28px 16px; }
+.ingreso b { color: var(--good); }
+.empty { color: var(--muted); text-align: center; padding: 28px 16px; font-size: 14px; }
 
-.badge { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-content: center;
+.badge { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-content: center;
   background: hsl(var(--hue) 70% var(--tint)); color: hsl(var(--hue) 70% var(--mark)); }
+.badge svg { width: 18px; height: 18px; }
 .badge i::before { content: attr(data-initial); font-style: normal; font-weight: 700; }
 
-.form, .payday, .stack { display: grid; gap: 12px; }
-.amount-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; }
-.currency { min-width: 56px; min-height: 48px; font-size: 20px; font-weight: 700; }
-.amount { background: transparent; text-align: center; font: 800 48px/1 ui-rounded, system-ui, sans-serif;
-  border-radius: 0; padding: 0 4px; height: 60px; outline: none; }
-.categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.category { min-height: 74px; display: grid; justify-items: center; align-content: center; gap: 4px;
-  overflow-wrap: anywhere; padding: 6px; line-height: 1.2; font-size: 14px; background: transparent;
-  border: 2px solid transparent; }
-.category .badge { width: 38px; height: 38px; }
-.category[aria-pressed="true"] { background: var(--soft); border-color: var(--ink); font-weight: 700; }
-.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--soft);
-  border-radius: 14px; padding: 3px; }
-.chip { min-height: 42px; padding: 6px 2px; border-radius: 11px; font-size: 14px; background: transparent; }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.form, .payday, .stack { display: grid; gap: 10px; }
+.segments { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--soft); border-radius: 12px; padding: 3px; }
+.segment { min-height: 34px; padding: 4px; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent;
+  color: var(--muted); }
+.segment[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px #0000001f; }
+.amount-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; }
+.currency { min-width: 48px; min-height: 40px; padding: 0; font-size: 17px; font-weight: 700; }
+.amount { background: transparent; text-align: center; font: 750 42px/1 ui-rounded, system-ui, sans-serif;
+  border-radius: 0; padding: 0 4px; min-height: 52px; height: 52px; outline: none; }
+.picker { display: grid; gap: 4px; min-width: 0; }
+.picker > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+/* Una sola fila que se desliza: así cabe todo sobre el teclado aunque haya muchas. */
+.strip { display: flex; gap: 6px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; }
+.category { flex: 1 0 58px; display: grid; justify-items: center; align-content: start; gap: 4px;
+  padding: 6px 2px; line-height: 1.2; font-size: 11px; overflow-wrap: anywhere; background: transparent;
+  border: 1.5px solid transparent; }
+.category[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); font-weight: 700; }
+.chip { flex: none; min-height: 36px; padding: 4px 13px; border-radius: 40px; font-size: 13px; font-weight: 600;
+  background: var(--bg); border: 1px solid var(--line); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.strip:has(.category) { gap: 3px; margin: 0 -18px; padding: 2px 12px; }
+.toggle { justify-self: center; }
+section > .subtotal { margin-bottom: 12px; }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.fields input { min-height: 40px; font-size: 16px; }
 
 /* La pantalla de anotar: sin pestañas, con el teclado y Guardar anclados abajo. */
 .entry nav { display: none; }
-#app.entry { padding-bottom: 310px; }
+#app.entry { padding-bottom: 280px; }
 .screen-bar { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; gap: 8px; margin-bottom: 8px; }
 .screen-bar h1 { font-size: 17px; margin: 0; text-align: center; }
 .screen-bar button { justify-self: start; background: transparent; padding: 0 8px; min-height: 44px; }
@@ -100,19 +112,20 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; max-width: 480px; margin: 0 auto;
   background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 12px 0; }
-.key { min-height: 46px; font-size: 24px; background: transparent; font-family: ui-rounded, system-ui, sans-serif;
+.key { min-height: 42px; font-size: 22px; background: transparent; font-family: ui-rounded, system-ui, sans-serif;
   -webkit-user-select: none; user-select: none; }
 .key:active { background: var(--soft); }
 .savebar { display: grid; gap: 6px; padding: 6px 18px 10px; }
 /* Con el teclado del iPhone abierto (para la nota), el numérico sobra. */
 .typing .dock { bottom: var(--keyboard); padding-bottom: 0; }
 .typing .keypad { display: none; }
-.primary { min-height: 54px; border-radius: 18px; font-weight: 700; font-size: 17px;
+.primary { min-height: 48px; border-radius: 14px; font-weight: 700; font-size: 16px;
   background: var(--ink); color: var(--bg); }
 
 .error { color: var(--danger); margin: 0; } .error:empty { display: none; }
 .danger { color: var(--danger); }
-.notice { display: grid; gap: 8px; border: 1px solid var(--warn); border-radius: 18px; padding: 14px; margin-bottom: 16px; }
+.notice { display: grid; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px 14px; margin-bottom: 10px; background: var(--soft); font-size: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .row input { flex: 1 1 9rem; width: auto; }
 .row button { flex: none; }
@@ -130,7 +143,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .breakdown li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; overflow-wrap: anywhere; align-items: center;
-  gap: 8px 12px; background: var(--soft); border-radius: 18px; padding: 12px 14px; font-weight: 600; }
+  gap: 6px 11px; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
 .breakdown .badge { grid-row: span 2; }
 .breakdown .bar { grid-column: 2 / -1; }
 .breakdown .bar i { background: hsl(var(--hue) 70% var(--mark)); }
@@ -166,19 +179,46 @@ nav .add span { position: absolute; width: 1px; height: 1px; overflow: hidden; c
 .toast:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 
+/* Cuentas: tarjetas oscuras apiladas; cada cabecera queda a la vista. */
+.deck { display: grid; margin: 16px 0 18px; }
+.bank { color: #fff; border-radius: 20px; padding-bottom: 22px; box-shadow: 0 -6px 16px #0000002e; }
+.bank + .bank { margin-top: -18px; }
+.bank.efectivo { background: #14261f; } .bank.debito { background: #161d33; } .bank.credito { background: #2b151b; }
+.bank:last-child { padding-bottom: 6px; }
+.bank-head { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  background: transparent; color: inherit; text-align: left; padding: 16px; font-weight: 600; font-size: 14px; }
+.bank-head small { display: block; font-weight: 400; font-size: 12px; color: #ffffffa8; }
+.bank-head b { font-size: 16px; text-align: right; }
+.bank-body { display: grid; gap: 10px; padding: 0 16px 14px; }
+.bank-body label { color: #ffffffb8; }
+.bank-body input, .bank-body button { background: #ffffff1a; color: #fff; }
+.bank-body .error { color: #ffb0a8; }
+
+.bill { grid-template-columns: auto minmax(0, 1fr) auto; }
+.bill.due { border-color: var(--warn); }
+.bill-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.bill-actions button { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.bill-actions .pay { background: var(--ink); color: var(--bg); font-weight: 700; }
+.bill-actions .danger { margin-left: auto; background: transparent; }
+.bill .error { grid-column: 1 / -1; }
+.stack select { width: 100%; background: var(--bg); }
+
 /* Pantallas bajas (iPhone SE): todo lo de anotar tiene que caber sobre el teclado. */
 @media (max-height: 700px) {
-  #app.entry { padding-bottom: 250px; }
-  .total { font-size: 36px; }
+  #app.entry { padding-bottom: 240px; }
+  .total { font-size: 34px; }
   .screen-bar { margin-bottom: 0; }
-  .form { gap: 6px; }
-  .amount { font-size: 34px; height: 42px; }
-  .currency { min-height: 42px; }
-  .category { min-height: 44px; gap: 0; padding: 0; font-size: 13px; }
-  .category .badge { width: 26px; height: 26px; }
-  .category svg { width: 16px; height: 16px; }
-  .chip, .fields input { min-height: 36px; }
-  .key { min-height: 36px; font-size: 20px; }
-  .primary { min-height: 44px; }
+  .form { gap: 5px; }
+  .segment { min-height: 28px; }
+  .amount { font-size: 32px; min-height: 38px; height: 38px; }
+  .currency { min-height: 34px; }
+  .picker { gap: 0; }
+  .picker > span { font-size: 11px; line-height: 1.2; }
+  .category { padding: 2px; gap: 1px; }
+  .category .badge { width: 28px; height: 28px; }
+  .category svg { width: 15px; height: 15px; }
+  .chip, .fields input { min-height: 32px; }
+  .key { min-height: 34px; font-size: 19px; }
+  .primary { min-height: 40px; }
   .savebar { padding-top: 4px; padding-bottom: 6px; }
 }

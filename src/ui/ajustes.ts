@@ -19,7 +19,7 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
       limitSection(ctx)),
     group(ctx, 'cambio', 'Tipo de cambio', data.usdRate === null ? 'Sin definir' : `S/ ${data.usdRate}`,
       rateSection(ctx)),
-    group(ctx, 'pagos', 'Fechas de pago', shortDate([...data.paydays].sort().at(-1)!), paydaySection(ctx)),
+    group(ctx, 'pagos', 'Fechas de sueldo', shortDate([...data.paydays].sort().at(-1)!), paydaySection(ctx)),
     group(ctx, 'categorias', 'Categorías', String(visible), categorySection(ctx)),
     group(ctx, 'respaldo', 'Respaldo', data.lastBackupAt ? shortDate(data.lastBackupAt) : 'Nunca',
       h('div', { class: 'stack' },

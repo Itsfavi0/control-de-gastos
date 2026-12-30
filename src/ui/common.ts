@@ -1,7 +1,6 @@
-import { expensesIn } from '../domain/expenses'
 import { formatPen } from '../domain/money'
 import { daysToPayday, nextPayday } from '../domain/pace'
-import { addPayday, listPeriods, type Period } from '../domain/periods'
+import { addPayday, inPeriod, listPeriods, type Period } from '../domain/periods'
 import { limitStatus } from '../domain/summary'
 import type { AppData } from '../domain/types'
 import { backupDue, backupFileName, parseBackup, serializeBackup } from '../storage/backup'
@@ -131,6 +130,21 @@ const CATEGORY_ICONS: Record<string, string> = {
   otros: 'M6 12h.01M12 12h.01M18 12h.01',
 }
 
+export const PATHS = {
+  eye: 'M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  eyeOff: 'M3 3l18 18M10.6 6.1A10 10 0 0112 6c6 0 9 6 9 6a15 15 0 01-2.5 3.2M6.5 7.6C4.2 9.2 3 12 3 12s3 6 9 6a9 9 0 003.4-.7',
+  pie: 'M12 3a9 9 0 109 9h-9zM15 3.5A9 9 0 0120.5 9H15z',
+  wallet: 'M4 7a2 2 0 012-2h11v3M4 7v10a2 2 0 002 2h14V8H6a2 2 0 01-2-1zM16 13.5h.01',
+  income: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+  transfer: 'M4 9h15l-4-4M20 15H5l4 4',
+  bank: 'M4 10l8-6 8 6M6 10v8M10 10v8M14 10v8M18 10v8M4 20h16',
+  card: 'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18M7 15h4',
+  cash: 'M3 7h18v10H3zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM6 10v4M18 10v4',
+}
+
+export const roundBadge = (path: string, hue: number): HTMLElement =>
+  h('span', { class: 'badge', 'aria-hidden': 'true', style: `--hue:${hue}` }, icon(path))
+
 /** Círculo de color con el icono de la categoría; las creadas por el usuario usan su inicial. */
 export function categoryBadge(categories: { id: string; name: string }[], id: string): HTMLElement {
   const path = CATEGORY_ICONS[id]
@@ -140,7 +154,7 @@ export function categoryBadge(categories: { id: string; name: string }[], id: st
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic']
-const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
+export const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
 export function periodName(p: Period): string {
   if (p.start === null) return 'Antes del primer sueldo'
@@ -149,7 +163,8 @@ export function periodName(p: Period): string {
 
 /** El de "antes del primer sueldo" solo aparece si tiene gastos. */
 export function shownPeriods(data: AppData): Period[] {
-  return listPeriods(data.paydays).filter((p) => p.start !== null || expensesIn(data, p).length > 0)
+  return listPeriods(data.paydays).filter((p) =>
+    p.start !== null || [...data.expenses, ...data.incomes, ...data.transfers].some((m) => inPeriod(m.date, p)))
 }
 
 export function periodStepper(periods: Period[], index: number, go: (to: number) => void): HTMLElement {

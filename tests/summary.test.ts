@@ -3,7 +3,7 @@ import { byCategory, limitStatus } from '../src/domain/summary'
 import { defaultData } from '../src/domain/types'
 
 const e = (categoryId: string, amountCents: number, usd = false) => ({ id: categoryId + amountCents, amountCents,
-  currency: usd ? ('USD' as const) : ('PEN' as const), rate: usd ? 4 : null, categoryId, method: 'qr' as const,
+  currency: usd ? ('USD' as const) : ('PEN' as const), rate: usd ? 4 : null, categoryId, accountId: 'debito',
   date: '2026-12-29', note: '', createdAt: '2026-12-29' })
 
 test('tope', () => {

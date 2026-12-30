@@ -3,25 +3,61 @@ import type { Currency } from './money'
 
 export type { Currency, ISODate }
 
-export const METHODS = [
+export type AccountKind = 'efectivo' | 'debito' | 'credito'
+export const KINDS: { id: AccountKind; name: string }[] = [
   { id: 'efectivo', name: 'Efectivo' },
   { id: 'debito', name: 'Débito' },
-  { id: 'qr', name: 'QR/transferencia' },
   { id: 'credito', name: 'Crédito' },
-] as const
+]
 
-export type PaymentMethod = (typeof METHODS)[number]['id']
+export interface Account {
+  id: string
+  name: string
+  kind: AccountKind
+  /** Saldo antes de todo lo anotado; null = aún no se ha dicho cuánto hay. */
+  openingCents: number | null
+}
 
-export interface Expense {
+interface Money {
   id: string
   amountCents: number
   currency: Currency
   rate: number | null
-  categoryId: string
-  method: PaymentMethod
+  accountId: string
   date: ISODate
   note: string
   createdAt: ISODate
+}
+
+export interface Expense extends Money {
+  categoryId: string
+}
+
+export interface Income extends Money {
+  salary: boolean
+}
+
+/** Dinero que pasa de una cuenta a otra, en soles. */
+export interface Transfer {
+  id: string
+  amountCents: number
+  fromId: string
+  toId: string
+  date: ISODate
+  note: string
+  createdAt: ISODate
+}
+
+/** Un pago que se repite cada mes. Nunca se anota solo: se confirma. */
+export interface Bill {
+  id: string
+  name: string
+  amountCents: number
+  day: number
+  categoryId: string
+  accountId: string
+  /** Mes (YYYY-MM) ya pagado u omitido. */
+  lastPaid: string | null
 }
 
 export interface Category {
@@ -31,53 +67,68 @@ export interface Category {
 }
 
 export interface AppData {
-  version: 1
+  version: 2
   expenses: Expense[]
+  incomes: Income[]
+  transfers: Transfer[]
+  accounts: Account[]
+  bills: Bill[]
   categories: Category[]
   paydays: ISODate[]
   usdRate: number | null
   limitCents: number | null
-  lastMethod: PaymentMethod
+  lastAccountId: string
   lastBackupAt: ISODate | null
 }
 
 export function defaultData(): AppData {
   return {
-    version: 1,
+    version: 2,
     expenses: [],
+    incomes: [],
+    transfers: [],
+    accounts: [
+      { id: 'efectivo', name: 'Efectivo', kind: 'efectivo', openingCents: null },
+      { id: 'debito', name: 'Débito', kind: 'debito', openingCents: null },
+      { id: 'credito', name: 'Tarjeta de crédito', kind: 'credito', openingCents: null },
+    ],
+    bills: [],
     categories: ['Comida', 'Transporte', 'Casa', 'Salidas', 'Salud', 'Otros']
       .map((name) => ({ id: name.toLowerCase(), name, hidden: false })),
     paydays: [],
     usdRate: null,
     limitCents: null,
-    lastMethod: 'efectivo',
+    lastAccountId: 'efectivo',
     lastBackupAt: null,
   }
 }
 
 type Obj = Record<string, unknown>
-const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
+export const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
 const isText = (x: unknown): x is string => typeof x === 'string'
 const isDate = (x: unknown) => isText(x) && /^\d{4}-\d{2}-\d{2}$/.test(x)
 const isPositive = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x > 0
 const isCents = (x: unknown) => Number.isInteger(x) && (x as number) > 0
-const isMethod = (x: unknown) => METHODS.some((m) => m.id === x)
+const listOf = (x: unknown, ok: (item: Obj) => boolean) => Array.isArray(x) && x.every((i) => isObj(i) && ok(i))
 
-function isExpense(x: unknown): boolean {
-  return isObj(x) && isText(x.id) && isCents(x.amountCents) && isText(x.categoryId) && isMethod(x.method)
-    && isDate(x.date) && isText(x.note) && isDate(x.createdAt)
-    && ((x.currency === 'PEN' && x.rate === null) || (x.currency === 'USD' && isPositive(x.rate)))
-}
-
-const isCategory = (x: unknown) => isObj(x) && isText(x.id) && isText(x.name) && typeof x.hidden === 'boolean'
+const isDated = (x: Obj) => isText(x.id) && isCents(x.amountCents) && isDate(x.date) && isText(x.note)
+  && isDate(x.createdAt)
+const isMoney = (x: Obj) => isDated(x) && isText(x.accountId)
+  && ((x.currency === 'PEN' && x.rate === null) || (x.currency === 'USD' && isPositive(x.rate)))
 
 export function isAppData(x: unknown): x is AppData {
-  return isObj(x) && x.version === 1
-    && Array.isArray(x.expenses) && x.expenses.every(isExpense)
-    && Array.isArray(x.categories) && x.categories.every(isCategory)
+  return isObj(x) && x.version === 2
+    && listOf(x.expenses, (e) => isMoney(e) && isText(e.categoryId))
+    && listOf(x.incomes, (e) => isMoney(e) && typeof e.salary === 'boolean')
+    && listOf(x.transfers, (t) => isDated(t) && isText(t.fromId) && isText(t.toId))
+    && listOf(x.accounts, (a) => isText(a.id) && isText(a.name) && KINDS.some((k) => k.id === a.kind)
+      && (a.openingCents === null || Number.isInteger(a.openingCents)))
+    && listOf(x.bills, (b) => isText(b.id) && isText(b.name) && isCents(b.amountCents) && Number.isInteger(b.day)
+      && isText(b.categoryId) && isText(b.accountId) && (b.lastPaid === null || isText(b.lastPaid)))
+    && listOf(x.categories, (c) => isText(c.id) && isText(c.name) && typeof c.hidden === 'boolean')
     && Array.isArray(x.paydays) && x.paydays.every(isDate)
     && (x.usdRate === null || isPositive(x.usdRate))
     && (x.limitCents === null || isCents(x.limitCents))
-    && isMethod(x.lastMethod)
+    && isText(x.lastAccountId)
     && (x.lastBackupAt === null || isDate(x.lastBackupAt))
 }

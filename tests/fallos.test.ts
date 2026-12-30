@@ -9,7 +9,7 @@ import { $, change, click, expense, open, stored, text, type } from './ui'
 afterEach(() => vi.unstubAllGlobals())
 
 test('una categoría que ya no existe se rechaza', () =>
-  expect(addExpense(defaultData(), { amount: '5', currency: 'PEN', categoryId: 'mascotas', method: 'qr',
+  expect(addExpense(defaultData(), { amount: '5', currency: 'PEN', categoryId: 'mascotas', accountId: 'debito',
     date: '2026-12-29', note: '' }, '2026-12-29')).toEqual({ ok: false, error: 'Elige una categoría' }))
 test('restaurar descarta el gasto a medio anotar', async () => {
   vi.stubGlobal('confirm', () => true)
@@ -29,7 +29,7 @@ test('restaurar descarta el gasto a medio anotar', async () => {
 test('renombrar no redibuja, así el siguiente toque no se pierde', () => {
   const s = open()
   click('tab-ajustes')
-  const next = $('tab-mes')
+  const next = $('tab-historial')
   change('nombre-comida', 'Alimentos')
   expect(stored(s).categories[0]!.name).toBe('Alimentos')
   expect(next.isConnected).toBe(true)

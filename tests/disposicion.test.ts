@@ -21,7 +21,7 @@ test('se anota un gasto solo con toques y se vuelve a Inicio', () => {
   click('guardar')
   expect(stored(s).expenses[0]!.amountCents).toBe(1850)
   expect($('monto')).toBeNull()
-  expect(text('total')).toBe('S/ 18.50')
+  expect(text('gastado')).toBe('- S/ 18.50')
 })
 test('Anotar ocupa toda la pantalla y se cierra sin perder lo escrito', () => {
   open()
@@ -43,9 +43,9 @@ test('Inicio lista los gastos recientes y deja editarlos', () => {
 test('Inicio corta la lista larga y lleva al resumen', () => {
   const many = Array.from({ length: 12 }, (_, i) => expense({ id: `g${i}`, date: `2026-12-${28 - i % 7}` }))
   open({ expenses: many })
-  expect(document.querySelectorAll('.expense').length).toBeLessThan(12)
+  expect(document.querySelectorAll('.row-item').length).toBeLessThan(12)
   click('ver-todo')
-  expect(document.querySelectorAll('.expense')).toHaveLength(12)
+  expect(document.querySelectorAll('.row-item')).toHaveLength(12)
 })
 test('Resumen dibuja el reparto por categoría', () => {
   open({ expenses: [expense(), expense({ id: 'b', categoryId: 'casa', amountCents: 5400 })] })
