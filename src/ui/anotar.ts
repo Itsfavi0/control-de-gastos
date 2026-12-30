@@ -1,7 +1,7 @@
 import { saveEntry, type EntryInput } from '../domain/ledger'
-import { formatPen, toPenCents } from '../domain/money'
+import { toPenCents } from '../domain/money'
 import type { Ctx } from './app'
-import { SAVE_ERROR, screenBar } from './common'
+import { money, SAVE_ERROR, screenBar } from './common'
 import { entryForm } from './form'
 
 export function blankEntry(ctx: Ctx, patch: Partial<EntryInput> = {}): EntryInput {
@@ -33,7 +33,7 @@ export function renderAnotar(el: HTMLElement, ctx: Ctx): void {
 function confirmation(data: ReturnType<Ctx['get']>, input: EntryInput): string {
   if (input.kind === 'transferencia') return 'Transferencia guardada'
   const added = input.kind === 'gasto' ? data.expenses.at(-1)! : data.incomes.at(-1)!
-  const amount = formatPen(toPenCents(added.amountCents, added.currency, added.rate))
+  const amount = money(toPenCents(added.amountCents, added.currency, added.rate))
   if (input.kind === 'ingreso') return `Guardado: ingreso de ${amount}`
   return `Guardado: ${amount} en ${data.categories.find((c) => c.id === input.categoryId)!.name}`
 }

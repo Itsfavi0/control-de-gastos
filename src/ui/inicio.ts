@@ -16,6 +16,9 @@ export function renderInicio(el: HTMLElement, ctx: Ctx): void {
   const only = data.accounts.some((a) => a.id === ctx.view.account) ? ctx.view.account : null
   const list = movementsIn(data, periods[index]!).filter((m) => !only || m.accounts.includes(only))
   const due = dueBills(data, ctx.today())
+  const account = data.accounts.find((a) => a.id === only)
+  const balance = !account ? totalBalance(data)
+    : account.openingCents === null ? null : balanceCents(data, account.id)
 
   const quick = (testid: string, name: string, path: string, click: () => void) =>
     h('button', { testid, class: 'round', 'aria-label': name, click }, icon(path))
@@ -38,7 +41,7 @@ export function renderInicio(el: HTMLElement, ctx: Ctx): void {
         h('button', { testid: 'ocultar-montos', class: 'eye', 'aria-pressed': String(ctx.view.concealed),
           'aria-label': ctx.view.concealed ? 'Mostrar montos' : 'Ocultar montos', click: () => ctx.toggleConcealed() },
           icon(ctx.view.concealed ? PATHS.eyeOff : PATHS.eye))),
-      h('strong', { testid: 'total', class: 'total' }, money(only ? balanceCents(data, only) : totalBalance(data))),
+      h('strong', { testid: 'total', class: 'total' }, balance === null ? 'S/ —' : money(balance)),
       h('div', { class: 'quick' },
         quick('tab-cuentas', 'Cuentas', PATHS.wallet, () => ctx.go('cuentas')),
         quick('tab-mes', 'Resumen', PATHS.pie, () => ctx.go('mes')))),

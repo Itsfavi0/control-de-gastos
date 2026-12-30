@@ -1,7 +1,7 @@
-import { addBill, deleteBill, dueDay, isPaid, payBill, skipBill } from '../domain/ledger'
+import { addBill, deleteBill, dueDay, isDue, isPaid, payBill, pendingMonth, skipBill } from '../domain/ledger'
 import type { AppData, Bill } from '../domain/types'
 import type { Ctx } from './app'
-import { categoryBadge, errorBox, money, SAVE_ERROR } from './common'
+import { categoryBadge, errorBox, money, monthName, SAVE_ERROR } from './common'
 import { h } from './dom'
 import { accountName } from './list'
 
@@ -26,9 +26,13 @@ function row(ctx: Ctx, bill: Bill): HTMLElement {
   const data = ctx.get()
   const today = ctx.today()
   const paid = isPaid(bill, today)
-  const day = dueDay(bill, today)
+  const month = pendingMonth(bill)
+  const day = dueDay(bill, month)
   const now = Number(today.slice(8))
-  const state = paid ? 'Listo este mes' : now > day ? `Venció el ${day}` : now === day ? 'Vence hoy' : `El ${day}`
+  const late = month < today.slice(0, 7)
+  const due = isDue(bill, today)
+  const state = paid ? 'Listo este mes' : late ? `Venció el ${day} ${monthName(month)}`
+    : now > day ? `Venció el ${day}` : now === day ? 'Vence hoy' : `El ${day}`
   const error = errorBox()
   const apply = (next: AppData, message?: string) => {
     if (!ctx.set(next)) return void (error.textContent = SAVE_ERROR)
@@ -40,14 +44,14 @@ function row(ctx: Ctx, bill: Bill): HTMLElement {
     if (!result.ok) return void (error.textContent = result.error)
     apply(result.data, `Pagado: ${bill.name}`)
   }
-  return h('article', { testid: `recibo-${bill.id}`, class: `bill${!paid && now >= day ? ' due' : ''}` },
+  return h('article', { testid: `recibo-${bill.id}`, class: `bill${due ? ' due' : ''}` },
     categoryBadge(data.categories, bill.categoryId),
     h('span', {}, bill.name, h('small', {}, `${state}, ${accountName(data, bill.accountId)}`)),
     h('b', {}, money(bill.amountCents)),
     h('div', { class: 'bill-actions' },
       paid ? null : h('button', { testid: `pagar-${bill.id}`, class: 'pay', click: pay }, 'Pagar'),
       paid ? null : h('button', { testid: `omitir-${bill.id}`,
-        click: () => apply(skipBill(ctx.get(), bill.id, today)) }, 'Omitir este mes'),
+        click: () => apply(skipBill(ctx.get(), bill.id)) }, late ? `Omitir ${monthName(month)}` : 'Omitir este mes'),
       h('button', { testid: `quitar-${bill.id}`, class: 'danger', click: () => {
         if (confirm(`¿Quitar el pago ${bill.name}? Lo ya pagado se conserva.`)) apply(deleteBill(ctx.get(), bill.id))
       } }, 'Quitar')),
@@ -67,7 +71,7 @@ function newBill(ctx: Ctx): HTMLElement {
   const error = errorBox()
   const add = () => {
     const result = addBill(ctx.get(), { name: name.value, amount: amount.value, day: day.value,
-      categoryId: category.value, accountId: account.value })
+      categoryId: category.value, accountId: account.value }, ctx.today())
     if (!result.ok) return void (error.textContent = result.error)
     if (!ctx.set(result.data)) return void (error.textContent = SAVE_ERROR)
     ctx.refresh()

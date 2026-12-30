@@ -77,17 +77,18 @@ test('ingresos y transferencias se validan y se editan', () => {
 
 test('un pago vence en su día, se confirma y no se repite ese mes', () => {
   let data = ok(addBill(defaultData(), { name: 'Internet', amount: '80', day: '29', categoryId: 'casa',
-    accountId: 'debito' }))
+    accountId: 'debito' }, HOY))
   expect(dueBills(data, '2026-12-28')).toEqual([])
   expect(dueBills(data, HOY).map((b) => b.name)).toEqual(['Internet'])
   data = ok(payBill(data, data.bills[0]!.id, HOY))
   expect(data.expenses[0]).toMatchObject({ amountCents: 8000, categoryId: 'casa', accountId: 'debito', note: 'Internet' })
   expect(dueBills(data, HOY)).toEqual([])
   expect(dueBills(data, '2027-01-29')).toHaveLength(1)
-  expect(dueBills(skipBill(data, data.bills[0]!.id, '2027-01-29'), '2027-01-29')).toEqual([])
+  expect(dueBills(skipBill(data, data.bills[0]!.id), '2027-01-29')).toEqual([])
 })
 test('el día 31 vence el último día de los meses cortos', () => {
-  const data = ok(addBill(defaultData(), { name: 'Luz', amount: '50', day: '31', categoryId: 'casa', accountId: 'debito' }))
+  let data = ok(addBill(defaultData(), { name: 'Luz', amount: '50', day: '31', categoryId: 'casa', accountId: 'debito' }, HOY))
+  data = skipBill(skipBill(data, data.bills[0]!.id), data.bills[0]!.id)
   expect(dueBills(data, '2027-02-27')).toEqual([])
   expect(dueBills(data, '2027-02-28')).toHaveLength(1)
 })
@@ -95,5 +96,5 @@ test.each([
   [{ name: ' ' }, 'Escribe un nombre'], [{ amount: '0' }, 'Escribe un monto válido'],
   [{ day: '32' }, 'El día va de 1 a 31'], [{ categoryId: 'x' }, 'Elige una categoría'],
 ])('pago inválido %o', (patch, error) =>
-  expect(addBill(defaultData(), { name: 'Luz', amount: '5', day: '3', categoryId: 'casa', accountId: 'debito', ...patch }))
+  expect(addBill(defaultData(), { name: 'Luz', amount: '5', day: '3', categoryId: 'casa', accountId: 'debito', ...patch }, HOY))
     .toEqual({ ok: false, error }))

@@ -31,6 +31,8 @@ interface Money {
 
 export interface Expense extends Money {
   categoryId: string
+  /** El pago fijo y el mes que este gasto saldó. */
+  bill?: { id: string; month: string }
 }
 
 export interface Income extends Money {
@@ -56,7 +58,9 @@ export interface Bill {
   day: number
   categoryId: string
   accountId: string
-  /** Mes (YYYY-MM) ya pagado u omitido. */
+  /** Primer mes (YYYY-MM) que se cobra. */
+  since: string
+  /** Último mes (YYYY-MM) pagado u omitido. */
   lastPaid: string | null
 }
 
@@ -124,7 +128,7 @@ export function isAppData(x: unknown): x is AppData {
     && listOf(x.accounts, (a) => isText(a.id) && isText(a.name) && KINDS.some((k) => k.id === a.kind)
       && (a.openingCents === null || Number.isInteger(a.openingCents)))
     && listOf(x.bills, (b) => isText(b.id) && isText(b.name) && isCents(b.amountCents) && Number.isInteger(b.day)
-      && isText(b.categoryId) && isText(b.accountId) && (b.lastPaid === null || isText(b.lastPaid)))
+      && isText(b.categoryId) && isText(b.accountId) && isText(b.since) && (b.lastPaid === null || isText(b.lastPaid)))
     && listOf(x.categories, (c) => isText(c.id) && isText(c.name) && typeof c.hidden === 'boolean')
     && Array.isArray(x.paydays) && x.paydays.every(isDate)
     && (x.usdRate === null || isPositive(x.usdRate))

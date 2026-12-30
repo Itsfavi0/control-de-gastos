@@ -9,7 +9,7 @@ export function renderCuentas(el: HTMLElement, ctx: Ctx): void {
   const data = ctx.get()
   el.replaceChildren(
     h('h1', {}, 'Cuentas'),
-    h('p', { class: 'subtotal' }, h('span', {}, 'Saldo total'), h('b', { testid: 'total' }, money(totalBalance(data)))),
+    h('p', { class: 'subtotal' }, h('span', {}, 'Saldo total'), h('b', { testid: 'total' }, totalBalance(data) === null ? 'S/ —' : money(totalBalance(data)!))),
     h('div', { class: 'deck' }, ...data.accounts.map((a) => card(ctx, a))),
     newAccount(ctx))
 }
@@ -69,6 +69,7 @@ function card(ctx: Ctx, account: Account): HTMLElement {
     open ? h('div', { class: 'bank-body' },
       h('label', {}, credit ? 'Cuánto debes hoy' : 'Cuánto tienes hoy', input),
       h('button', { testid: `guardar-saldo-${account.id}`, click: save }, 'Guardar saldo'),
+      h('p', { class: 'hint' }, 'Si luego anotas algo anterior a hoy, vuelve a guardar tu saldo.'),
       !used(data, account.id) && data.accounts.length > 1
         ? h('button', { testid: `borrar-cuenta-${account.id}`, click: remove }, 'Quitar cuenta') : null,
       error) : null)

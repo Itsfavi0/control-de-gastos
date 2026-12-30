@@ -1,11 +1,11 @@
 import { addCategory, renameCategory, setHidden } from '../domain/categories'
 import type { Result } from '../domain/expenses'
-import { formatPen, parseAmount } from '../domain/money'
+import { parseAmount } from '../domain/money'
 import { addPayday } from '../domain/periods'
 import type { ISODate } from '../domain/types'
 import { toCsv } from '../storage/csv'
 import type { Ctx } from './app'
-import { backupButton, backupNotice, restoreControl, SAVE_ERROR, SHARE_ERROR, shortDate } from './common'
+import { backupButton, backupNotice, restoreControl, SAVE_ERROR, SHARE_ERROR, shortDate, money } from './common'
 import { h } from './dom'
 import { shareFile } from './share'
 
@@ -15,7 +15,7 @@ export function renderAjustes(el: HTMLElement, ctx: Ctx): void {
   el.replaceChildren(...[
     h('h1', {}, 'Ajustes'),
     backupNotice(ctx),
-    group(ctx, 'tope', 'Tope mensual', data.limitCents === null ? 'Sin tope' : formatPen(data.limitCents),
+    group(ctx, 'tope', 'Tope mensual', data.limitCents === null ? 'Sin tope' : money(data.limitCents),
       limitSection(ctx)),
     group(ctx, 'cambio', 'Tipo de cambio', data.usdRate === null ? 'Sin definir' : `S/ ${data.usdRate}`,
       rateSection(ctx)),
@@ -58,9 +58,11 @@ function csvExport(ctx: Ctx): HTMLElement {
 function limitSection(ctx: Ctx): HTMLElement {
   const limit = ctx.get().limitCents
   const input = h('input', { testid: 'tope-monto', inputmode: 'decimal', placeholder: 'Sin tope',
-    value: limit === null ? '' : (limit / 100).toFixed(2) })
+    value: limit === null || ctx.view.concealed ? '' : (limit / 100).toFixed(2) })
   const error = h('p', { class: 'error', role: 'alert' })
   const save = () => {
+    // Con los montos ocultos el campo sale vacío: eso no significa quitar el tope.
+    if (ctx.view.concealed && !input.value.trim()) return
     const limitCents = input.value.trim() === '' ? null : parseAmount(input.value)
     if (input.value.trim() !== '' && limitCents === null)
       return void (error.textContent = 'Escribe un monto válido, sin separador de miles')

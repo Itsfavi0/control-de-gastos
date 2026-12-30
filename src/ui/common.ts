@@ -34,9 +34,18 @@ export function paydayForm(ctx: Ctx, buttonText: string, buttonId: string): HTML
 }
 
 function summary(data: AppData): string {
-  const count = data.expenses.length
+  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+  // Lo que no hay no se menciona.
+  const some = (count: number, one: string, many: string) => (count ? n(count, one, many) : '')
   const last = data.expenses.map((e) => e.date).sort().at(-1)
-  return `${count} ${count === 1 ? 'gasto' : 'gastos'}${last ? `, el último del ${shortDate(last)}` : ''}.`
+  const parts = [
+    n(data.expenses.length, 'gasto', 'gastos') + (last ? `, el último del ${shortDate(last)}` : ''),
+    some(data.incomes.length, 'ingreso', 'ingresos'),
+    some(data.transfers.length, 'transferencia', 'transferencias'),
+    some(data.bills.length, 'pago fijo', 'pagos fijos'),
+    some(data.accounts.filter((a) => a.openingCents !== null).length, 'cuenta con saldo', 'cuentas con saldo'),
+  ]
+  return `${parts.filter(Boolean).join(', ')}.`
 }
 
 /** current devuelve los datos que se perderían; null si no se pueden leer o no hay. */
@@ -154,6 +163,7 @@ export function categoryBadge(categories: { id: string; name: string }[], id: st
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic']
+export const monthName = (month: string) => MONTHS[Number(month.slice(5, 7)) - 1]!
 export const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
 export function periodName(p: Period): string {

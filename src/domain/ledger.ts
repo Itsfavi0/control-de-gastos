@@ -36,9 +36,14 @@ export function balanceCents(data: AppData, accountId: string): number {
   return cents
 }
 
-/** Lo que se tiene menos lo que se debe. */
-export const totalBalance = (data: AppData) =>
-  data.accounts.reduce((sum, a) => sum + balanceCents(data, a.id), 0)
+/**
+ * Lo que se tiene menos lo que se debe, sumando solo las cuentas cuyo saldo se ha escrito:
+ * sin él, los gastos antiguos darían un negativo que no existe. null si no hay ninguna.
+ */
+export function totalBalance(data: AppData): number | null {
+  const known = data.accounts.filter((a) => a.openingCents !== null)
+  return known.length ? known.reduce((sum, a) => sum + balanceCents(data, a.id), 0) : null
+}
 
 /** Ajusta el saldo inicial para que la cuenta quede hoy en `target`. */
 export function setBalance(data: AppData, accountId: string, target: number): Result {
@@ -98,14 +103,33 @@ export function saveEntry(data: AppData, input: EntryInput, today: ISODate, id?:
   }
   const income: Income = { ...common, currency: input.currency, rate, accountId: input.accountId!,
     salary: input.salary }
-  const paydays = income.salary ? addPayday(data.paydays, income.date, today) : data.paydays
-  return { ok: true, data: { ...data, paydays, incomes: put(data.incomes, income) } }
+  const incomes = put(data.incomes, income)
+  let paydays = income.salary ? addPayday(data.paydays, income.date, today) : data.paydays
+  const before = data.incomes.find((i) => i.id === income.id)
+  if (before) paydays = dropPayday(paydays, before, incomes)
+  return { ok: true, data: { ...data, paydays, incomes } }
+}
+
+/** Quita la fecha de un sueldo corregido o borrado, si ningún otro sueldo cae ese día. */
+function dropPayday(paydays: ISODate[], old: Income, incomes: Income[]): ISODate[] {
+  if (!old.salary || incomes.some((i) => i.salary && i.date === old.date)) return paydays
+  const rest = paydays.filter((d) => d !== old.date)
+  // La app necesita al menos una fecha de sueldo.
+  return rest.length ? rest : paydays
 }
 
 export function deleteEntry(data: AppData, kind: EntryKind, id: string): AppData {
-  if (kind === 'gasto') return deleteExpense(data, id)
-  if (kind === 'ingreso') return { ...data, incomes: data.incomes.filter((i) => i.id !== id) }
-  return { ...data, transfers: data.transfers.filter((t) => t.id !== id) }
+  if (kind === 'transferencia') return { ...data, transfers: data.transfers.filter((t) => t.id !== id) }
+  if (kind === 'ingreso') {
+    const old = data.incomes.find((i) => i.id === id)
+    const incomes = data.incomes.filter((i) => i.id !== id)
+    return { ...data, incomes, paydays: old ? dropPayday(data.paydays, old, incomes) : data.paydays }
+  }
+  // Borrar el gasto de un pago fijo lo deja otra vez pendiente.
+  const paid = data.expenses.find((e) => e.id === id)?.bill
+  const bills = data.bills.map((b) =>
+    (b.id === paid?.id && b.lastPaid === paid.month ? { ...b, lastPaid: monthBefore(paid.month) } : b))
+  return { ...deleteExpense(data, id), bills }
 }
 
 export interface BillInput {
@@ -116,7 +140,7 @@ export interface BillInput {
   accountId: string
 }
 
-export function addBill(data: AppData, input: BillInput): Result {
+export function addBill(data: AppData, input: BillInput, today: ISODate): Result {
   const name = input.name.trim()
   if (!name) return fail('Escribe un nombre')
   const amountCents = parseAmount(input.amount)
@@ -126,23 +150,39 @@ export function addBill(data: AppData, input: BillInput): Result {
   if (!data.categories.some((c) => c.id === input.categoryId)) return fail('Elige una categoría')
   if (!hasAccount(data, input.accountId)) return fail('Elige una cuenta')
   const bill: Bill = { id: crypto.randomUUID(), name, amountCents, day, categoryId: input.categoryId,
-    accountId: input.accountId, lastPaid: null }
+    accountId: input.accountId, since: today.slice(0, 7), lastPaid: null }
   return { ok: true, data: { ...data, bills: [...data.bills, bill] } }
 }
 
-/** El día en que vence este mes; en meses cortos, el último día. */
-export function dueDay(bill: Bill, today: ISODate): number {
-  const [year, month] = today.split('-').map(Number) as [number, number]
-  return Math.min(bill.day, new Date(Date.UTC(year, month, 0)).getUTCDate())
+const shiftMonth = (month: string, by: number) => {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7)
+}
+const monthBefore = (month: string) => shiftMonth(month, -1)
+
+/** El mes más antiguo que sigue sin pagarse. */
+export const pendingMonth = (bill: Bill) => (bill.lastPaid ? shiftMonth(bill.lastPaid, 1) : bill.since)
+
+/** El día en que vence en ese mes; en meses cortos, el último día. */
+export function dueDay(bill: Bill, month: string): number {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  return Math.min(bill.day, new Date(Date.UTC(y, m, 0)).getUTCDate())
 }
 
-export const isPaid = (bill: Bill, today: ISODate) => bill.lastPaid === today.slice(0, 7)
+/** No queda nada por pagar hasta este mes. */
+export const isPaid = (bill: Bill, today: ISODate) => pendingMonth(bill) > today.slice(0, 7)
 
-export const dueBills = (data: AppData, today: ISODate) =>
-  data.bills.filter((b) => !isPaid(b, today) && Number(today.slice(8)) >= dueDay(b, today))
+export const isDue = (bill: Bill, today: ISODate) => {
+  const month = pendingMonth(bill)
+  const now = today.slice(0, 7)
+  return month < now || (month === now && Number(today.slice(8)) >= dueDay(bill, month))
+}
 
-export function skipBill(data: AppData, id: string, today: ISODate): AppData {
-  return { ...data, bills: data.bills.map((b) => (b.id === id ? { ...b, lastPaid: today.slice(0, 7) } : b)) }
+export const dueBills = (data: AppData, today: ISODate) => data.bills.filter((b) => isDue(b, today))
+
+/** Da por saldado el mes pendiente más antiguo. */
+export function skipBill(data: AppData, id: string): AppData {
+  return { ...data, bills: data.bills.map((b) => (b.id === id ? { ...b, lastPaid: pendingMonth(b) } : b)) }
 }
 
 export function payBill(data: AppData, id: string, today: ISODate): Result {
@@ -151,9 +191,12 @@ export function payBill(data: AppData, id: string, today: ISODate): Result {
   if (isPaid(bill, today)) return fail('Este mes ya está pagado')
   const result = addExpense(data, { amount: (bill.amountCents / 100).toFixed(2), currency: 'PEN',
     categoryId: bill.categoryId, accountId: bill.accountId, date: today, note: bill.name }, today)
+  if (!result.ok) return result
+  const paid = { id, month: pendingMonth(bill) }
+  const expenses = result.data.expenses.map((e, i) =>
+    (i === result.data.expenses.length - 1 ? { ...e, bill: paid } : e))
   // Pagar un recibo no cambia la cuenta que se propone al anotar.
-  return result.ok ? { ok: true, data: skipBill({ ...result.data, lastAccountId: data.lastAccountId }, id, today) }
-    : result
+  return { ok: true, data: skipBill({ ...result.data, expenses, lastAccountId: data.lastAccountId }, id) }
 }
 
 export const deleteBill = (data: AppData, id: string): AppData =>
