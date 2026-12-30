@@ -10,6 +10,7 @@ const input = (id: string, value: string) => { type(id, value); $(id).dispatchEv
 
 test('confirma lo guardado, también si la fecha es de un periodo anterior', () => {
   open()
+  click('tab-anotar')
   type('monto', '12')
   type('fecha', '2026-12-01')
   click('categoria-casa')
@@ -18,13 +19,14 @@ test('confirma lo guardado, también si la fecha es de un periodo anterior', () 
 })
 test('lo escrito no se pierde al cambiar de pestaña ni al marcar el sueldo', () => {
   open({ paydays: ['2026-11-20'] })
+  click('tab-anotar')
   input('monto', '33')
   click('categoria-salud')
   input('nota', 'farmacia')
-  click('tab-mes')
-  click('tab-anotar')
+  click('cerrar')
   type('fecha-pago', '2026-12-21')
   click('ya-me-pagaron')
+  click('tab-anotar')
   expect($('monto').value).toBe('33')
   expect($('nota').value).toBe('farmacia')
   expect($('categoria-salud').getAttribute('aria-pressed')).toBe('true')
@@ -36,6 +38,7 @@ test('muestra lo gastado hoy', () => {
 })
 test('el medio de pago se elige con un toque', () => {
   const s = open()
+  click('tab-anotar')
   type('monto', '4')
   click('categoria-comida')
   click('medio-debito')

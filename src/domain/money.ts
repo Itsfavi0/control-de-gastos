@@ -22,3 +22,13 @@ export function parseRate(input: string): number | null {
   const raw = input.trim().replace(',', '.')
   return /^\d+(\.\d{1,4})?$/.test(raw) && Number(raw) > 0 ? Number(raw) : null
 }
+
+/** El monto tras tocar una tecla del teclado numérico: un dígito, '.' o 'back'. */
+export function pressKey(value: string, key: string): string {
+  if (key === 'back') return value.slice(0, -1)
+  const [whole = '', decimals] = value.split(/[.,]/)
+  if (key === '.') return decimals === undefined ? `${whole || '0'}.` : value
+  if (decimals !== undefined) return decimals.length < 2 ? value + key : value
+  if (value === '0') return key
+  return whole.length < 9 ? value + key : value
+}

@@ -1,4 +1,5 @@
 import type { ExpenseInput } from '../domain/expenses'
+import { pressKey } from '../domain/money'
 import { METHODS, type Currency, type PaymentMethod } from '../domain/types'
 import type { Ctx } from './app'
 import { categoryColor, errorBox } from './common'
@@ -11,10 +12,12 @@ export function expenseForm(ctx: Ctx, initial: ExpenseInput, onSave: (input: Exp
   let categoryId = initial.categoryId
   let method: PaymentMethod = initial.method
 
-  const amount = h('input', { testid: 'monto', class: 'amount', inputmode: 'decimal', placeholder: '0.00',
+  const amount = h('input', { testid: 'monto', class: 'amount', inputmode: 'none', placeholder: '0',
+    // El teclado propio va debajo; el del iPhone no debe abrirse.
     autocomplete: 'off', 'aria-label': 'Monto', value: initial.amount })
-  const date = h('input', { testid: 'fecha', type: 'date', max: ctx.today(), value: initial.date })
-  const note = h('input', { testid: 'nota', placeholder: 'Opcional', value: initial.note })
+  const date = h('input', { testid: 'fecha', type: 'date', 'aria-label': 'Fecha', max: ctx.today(),
+    value: initial.date })
+  const note = h('input', { testid: 'nota', placeholder: 'Nota', 'aria-label': 'Nota', value: initial.note })
   const rate = initial.rate === undefined ? null
     : h('input', { testid: 'cambio', inputmode: 'decimal', value: initial.rate })
   const rateRow = rate && h('label', {}, 'Tipo de cambio de este gasto', rate)
@@ -56,20 +59,35 @@ export function expenseForm(ctx: Ctx, initial: ExpenseInput, onSave: (input: Exp
   paint()
 
   const error = errorBox()
+  let saved = false
   const save = () => {
     // Un segundo toque sobre el formulario ya vaciado no es un error.
-    if (!amount.value.trim() && !categoryId) return
+    if (saved || (!amount.value.trim() && !categoryId)) return
     const input = read()
     if (input.currency !== 'USD') delete input.rate
-    error.textContent = onSave(input) ?? ''
+    const problem = onSave(input)
+    saved = problem === null
+    error.textContent = problem ?? ''
   }
+
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'].map((key) => h('button', {
+    testid: `tecla-${key === '.' ? 'punto' : key === 'back' ? 'borrar' : key}`,
+    class: 'key',
+    ...(key === 'back' && { 'aria-label': 'Borrar cifra' }),
+    click: () => {
+      amount.value = pressKey(amount.value, key)
+      changed()
+    },
+  }, key === 'back' ? '⌫' : key))
 
   return h('div', { class: 'form' },
     h('div', { class: 'amount-row' }, currencyButton, amount),
     rateRow,
     h('div', { class: 'categories' }, ...categoryButtons),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Pagado con' }, ...methodButtons),
-    h('div', { class: 'fields' }, h('label', {}, 'Fecha', date), h('label', {}, 'Nota', note)),
+    h('div', { class: 'fields' }, date, note),
+    h('div', { class: 'dock' },
+      h('div', { class: 'keypad' }, ...keys),
     h('div', { class: 'savebar' }, error,
-      h('button', { testid: 'guardar', class: 'primary', click: save }, 'Guardar gasto')))
+      h('button', { testid: 'guardar', class: 'primary', click: save }, 'Guardar gasto'))))
 }

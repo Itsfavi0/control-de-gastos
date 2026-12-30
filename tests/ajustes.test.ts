@@ -66,7 +66,7 @@ test('fechas de pago: añadir, corregir, borrar, nunca la última', () => {
   click('borrar-pago-2026-11-20')
   expect(stored(s).paydays).toEqual(['2026-12-22'])
 })
-test('aviso de respaldo en Anotar y Ajustes', () => {
+test('aviso de respaldo en Inicio y Ajustes', () => {
   open({ expenses: [expense({ createdAt: '2026-12-01' })] })
   expect($('aviso-respaldo')).not.toBeNull()
   click('tab-ajustes')

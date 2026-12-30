@@ -104,6 +104,25 @@ export function perDayLine(totalCents: number, data: AppData, today: string): HT
     h('b', {}, formatPen(daily)), ` por día hasta el ${shortDate(next).slice(0, 5)}`)
 }
 
+export function icon(path: string): SVGElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const line = document.createElementNS(ns, 'path')
+  line.setAttribute('d', path)
+  svg.append(line)
+  return svg
+}
+
+/** Cabecera de las pantallas que se abren encima: cerrar, título y una acción opcional. */
+export function screenBar(title: string, close: () => void, action: HTMLElement | null = null): HTMLElement {
+  return h('div', { class: 'screen-bar' },
+    h('button', { testid: 'cerrar', class: 'close', 'aria-label': 'Cerrar', click: close }, icon('M6 6l12 12M18 6L6 18')),
+    h('h1', {}, title),
+    action ?? h('span'))
+}
+
 /** Barra de proporción (0 a 1); el texto de al lado dice la cifra. */
 export function bar(share: number): HTMLElement {
   return h('div', { class: 'bar', 'aria-hidden': 'true' },

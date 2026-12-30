@@ -50,7 +50,7 @@ test('periodos anteriores, incluido lo previo al primer sueldo', () => {
 test('tope: cuánto queda, con texto de aviso', () => {
   openMes({ limitCents: 2000 })
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
-  click('tab-anotar')
+  click('tab-inicio')
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
 })
 test('si no se puede borrar, se avisa', () => {

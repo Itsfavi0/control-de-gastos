@@ -55,6 +55,7 @@ test('Guardar está en una barra fija que sube con el teclado', () => {
   vi.stubGlobal('visualViewport', viewport)
   vi.stubGlobal('innerHeight', 800)
   open()
+  click('tab-anotar')
   expect($('guardar').closest('.savebar')).not.toBeNull()
   expect($('error').closest('.savebar')).not.toBeNull()
   viewport.height = 460

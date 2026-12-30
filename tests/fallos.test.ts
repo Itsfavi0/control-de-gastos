@@ -14,8 +14,10 @@ test('una categoría que ya no existe se rechaza', () =>
 test('restaurar descarta el gasto a medio anotar', async () => {
   vi.stubGlobal('confirm', () => true)
   const s = open()
+  click('tab-anotar')
   type('monto', '5')
   $('monto').dispatchEvent(new Event('input'))
+  click('cerrar')
   click('tab-ajustes')
   const content = JSON.stringify({ ...stored(s), usdRate: 4 })
   Object.defineProperty($('restaurar'), 'files', { value: [new File([content], 'r.json')] })

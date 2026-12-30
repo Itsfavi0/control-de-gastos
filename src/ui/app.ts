@@ -4,8 +4,9 @@ import type { AppData } from '../domain/types'
 import { loadData, saveData } from '../storage/store'
 import { renderAjustes } from './ajustes'
 import { renderAnotar } from './anotar'
-import { paydayForm, restoreControl } from './common'
+import { icon, paydayForm, restoreControl } from './common'
 import { h } from './dom'
+import { renderInicio } from './inicio'
 import { renderMes } from './mes'
 import { shareFile } from './share'
 
@@ -17,13 +18,21 @@ export interface Ctx {
   /** Muestra una confirmación breve. */
   notify(message: string): void
   /** Lo que sobrevive a un redibujado: el gasto a medio anotar y el periodo que se mira. */
-  view: { draft: ExpenseInput | null; period: number; editing: boolean }
+  view: { draft: ExpenseInput | null; period: number; editing: boolean; open: string | null }
+  go(tab: TabId): void
+  /** Cierra la pantalla de anotar y vuelve a donde se estaba. */
+  back(): void
 }
 
-const TABS = [
-  { id: 'anotar', name: 'Anotar', icon: 'M12 5v14M5 12h14', render: renderAnotar },
-  { id: 'mes', name: 'Mes', icon: 'M5 20v-7M12 20V5M19 20v-10', render: renderMes },
-  { id: 'ajustes', name: 'Ajustes', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', render: renderAjustes },
+type TabId = 'inicio' | 'anotar' | 'mes' | 'ajustes'
+
+const SCREENS = { inicio: renderInicio, anotar: renderAnotar, mes: renderMes, ajustes: renderAjustes }
+
+// Ajustes se abre desde el engranaje de Inicio; aquí solo lo que se usa a diario.
+const NAV: { id: TabId; name: string; icon: string }[] = [
+  { id: 'inicio', name: 'Inicio', icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+  { id: 'anotar', name: 'Anotar', icon: 'M12 5v14M5 12h14' },
+  { id: 'mes', name: 'Resumen', icon: 'M5 20v-7M12 20V5M19 20v-10' },
 ]
 
 export function startApp(root: HTMLElement, storage: Storage, today: () => ISODate): void {
@@ -31,12 +40,25 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
   if (!loaded.ok) return renderRecovery(root, storage, loaded.raw, today)
 
   let data = loaded.data
-  let tab = TABS[0]!
+  let tab: TabId = 'inicio'
+  let from: TabId = 'inicio'
   let renderedOn = today()
   const toast = h('div', { testid: 'aviso', class: 'toast', role: 'status' })
   let toastTimer: ReturnType<typeof setTimeout> | undefined
   const ctx: Ctx = {
-    view: { draft: null, period: 0, editing: false },
+    view: { draft: null, period: 0, editing: false, open: null },
+    go(next) {
+      if (next === 'anotar' && tab !== 'anotar') from = tab
+      else ctx.view.period = 0
+      tab = next
+      refresh()
+      window.scrollTo(0, 0)
+    },
+    back() {
+      tab = from
+      refresh()
+      window.scrollTo(0, 0)
+    },
     notify(message) {
       toast.textContent = message
       clearTimeout(toastTimer)
@@ -64,18 +86,15 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
       return
     }
     const view = h('section')
-    const nav = h('nav', {}, ...TABS.map((t) => h('button', {
+    const nav = h('nav', {}, ...NAV.map((t) => h('button', {
       testid: `tab-${t.id}`,
-      'aria-current': t === tab ? 'page' : 'false',
-      click: () => {
-        tab = t
-        ctx.view.period = 0
-        refresh()
-        window.scrollTo(0, 0)
-      },
-    }, icon(t.icon), t.name)))
+      class: t.id === 'anotar' ? 'add' : '',
+      'aria-current': t.id === tab ? 'page' : 'false',
+      click: () => ctx.go(t.id),
+    }, icon(t.icon), h('span', {}, t.name))))
+    root.classList.toggle('entry', tab === 'anotar')
     root.replaceChildren(view, nav, toast)
-    tab.render(view, ctx)
+    SCREENS[tab](view, ctx)
   }
 
   followKeyboard()
@@ -102,17 +121,6 @@ function followKeyboard(): void {
   viewport.addEventListener('resize', update)
   viewport.addEventListener('scroll', update)
   update()
-}
-
-function icon(path: string): SVGElement {
-  const ns = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('aria-hidden', 'true')
-  const line = document.createElementNS(ns, 'path')
-  line.setAttribute('d', path)
-  svg.append(line)
-  return svg
 }
 
 function renderRecovery(root: HTMLElement, storage: Storage, raw: string, today: () => ISODate): void {
