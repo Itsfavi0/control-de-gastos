@@ -2,7 +2,7 @@ import type { ExpenseInput } from '../domain/expenses'
 import { pressKey } from '../domain/money'
 import { METHODS, type Currency, type PaymentMethod } from '../domain/types'
 import type { Ctx } from './app'
-import { categoryColor, errorBox } from './common'
+import { categoryBadge, categoryColor, errorBox } from './common'
 import { h } from './dom'
 
 /** Formulario de gasto, para anotar y para editar. onSave devuelve el error, si lo hay. */
@@ -42,7 +42,7 @@ export function expenseForm(ctx: Ctx, initial: ExpenseInput, onSave: (input: Exp
         categoryId = c.id
         paint()
         changed()
-      } }, c.name))
+      } }, categoryBadge(categories, c.id), c.name))
   const methodButtons = METHODS.map((m) => h('button', { testid: `medio-${m.id}`, class: 'chip', click: () => {
     method = m.id
     paint()

@@ -47,13 +47,13 @@ test('el medio de pago se elige con un toque', () => {
 })
 test('los gastos se agrupan por día con su subtotal', () => {
   open({ expenses: [expense(), expense({ id: 'b' }), expense({ id: 'c', date: '2026-12-28', amountCents: 500 })] })
-  click('tab-mes')
+  click('tab-historial')
   expect(text('dia-2026-12-29')).toBe('HoyS/ 36.00')
   expect(text('dia-2026-12-28')).toBe('AyerS/ 5.00')
 })
 test('al editar en dólares se ve y se puede corregir el tipo de cambio', () => {
   const s = open({ expenses: [expense({ currency: 'USD', rate: 35, amountCents: 1000 })] })
-  click('tab-mes')
+  click('tab-historial')
   click('gasto-a')
   expect($('cambio').value).toBe('35')
   type('cambio', '3.5')
@@ -62,7 +62,7 @@ test('al editar en dólares se ve y se puede corregir el tipo de cambio', () => 
 })
 test('editar en un periodo anterior vuelve a ese periodo', () => {
   open({ paydays: ['2026-11-20', '2026-12-21'], expenses: [expense({ date: '2026-11-25' })] })
-  click('tab-mes')
+  click('tab-historial')
   click('periodo-anterior')
   click('gasto-a')
   type('monto', '7')

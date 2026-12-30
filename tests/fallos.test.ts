@@ -38,7 +38,7 @@ test('cambiar de pestaña y editar empiezan arriba; al volver se recupera la pos
   open({ expenses: [expense()] })
   const scroll = vi.fn()
   vi.stubGlobal('scrollTo', scroll)
-  click('tab-mes')
+  click('tab-historial')
   expect(scroll).toHaveBeenLastCalledWith(0, 0)
   vi.stubGlobal('scrollY', 900)
   click('gasto-a')
@@ -51,7 +51,7 @@ test('un cambio de día no descarta una edición abierta', () => {
   const s = mem({ 'control-gastos': JSON.stringify({ ...defaultData(), paydays: ['2026-12-21'], expenses: [expense()] }) })
   document.body.innerHTML = '<main id="app"></main>'
   startApp(document.getElementById('app')!, s, () => today)
-  click('tab-mes')
+  click('tab-historial')
   click('gasto-a')
   type('monto', '99')
   today = '2026-12-30'
@@ -60,7 +60,7 @@ test('un cambio de día no descarta una edición abierta', () => {
 })
 test('tipo de cambio vacío al editar: el mensaje señala el campo', () => {
   open({ expenses: [expense()] })
-  click('tab-mes')
+  click('tab-historial')
   click('gasto-a')
   click('moneda')
   click('guardar')

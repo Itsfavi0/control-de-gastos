@@ -1,12 +1,19 @@
+import { expensesIn } from '../domain/expenses'
 import { formatPen } from '../domain/money'
 import { daysToPayday, nextPayday } from '../domain/pace'
-import { addPayday } from '../domain/periods'
+import { addPayday, listPeriods, type Period } from '../domain/periods'
 import { limitStatus } from '../domain/summary'
 import type { AppData } from '../domain/types'
 import { backupDue, backupFileName, parseBackup, serializeBackup } from '../storage/backup'
 import type { Ctx } from './app'
 import { h } from './dom'
 import { shareFile } from './share'
+
+// Ocultar montos es una preferencia de la pantalla, no parte de los datos.
+let concealed = false
+export const conceal = (value: boolean) => { concealed = value }
+/** Un monto en soles para mostrar; puntos si el usuario ocultó los montos. */
+export const money = (cents: number) => (concealed ? '••••••' : formatPen(cents))
 
 export const SAVE_ERROR = 'No se pudo guardar. Revisa el espacio del teléfono.'
 
@@ -87,8 +94,8 @@ export function limitLine(totalCents: number, limitCents: number | null): HTMLEl
   if (!status) return null
   const { remainingCents: left, level } = status
   const message = level === 'over'
-    ? (left === 0 ? 'Llegaste al tope' : `Te pasaste del tope por ${formatPen(-left)}`)
-    : `${level === 'warn' ? 'Cerca del tope: te' : 'Te'} quedan ${formatPen(left)}`
+    ? (left === 0 ? 'Llegaste al tope' : `Te pasaste del tope por ${money(-left)}`)
+    : `${level === 'warn' ? 'Cerca del tope: te' : 'Te'} quedan ${money(left)}`
   return h('div', { class: `limit ${level}` },
     bar(totalCents / limitCents!),
     h('p', { testid: 'tope' }, message))
@@ -101,7 +108,7 @@ export function perDayLine(totalCents: number, data: AppData, today: string): HT
   const next = nextPayday(data.paydays)!
   const daily = Math.floor((data.limitCents - totalCents) / days)
   return h('p', { testid: 'por-dia', class: 'per-day' },
-    h('b', {}, formatPen(daily)), ` por día hasta el ${shortDate(next).slice(0, 5)}`)
+    h('b', {}, money(daily)), ` por día hasta el ${shortDate(next).slice(0, 5)}`)
 }
 
 export function icon(path: string): SVGElement {
@@ -113,6 +120,45 @@ export function icon(path: string): SVGElement {
   line.setAttribute('d', path)
   svg.append(line)
   return svg
+}
+
+const CATEGORY_ICONS: Record<string, string> = {
+  comida: 'M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 1-3 4-3 8h3v10',
+  transporte: 'M5 17V6a2 2 0 012-2h10a2 2 0 012 2v11zM5 11h14M8 17v3M16 17v3M8 14h.01M16 14h.01',
+  casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  salidas: 'M5 4h14l-7 8zM12 12v8M8 20h8',
+  salud: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
+  otros: 'M6 12h.01M12 12h.01M18 12h.01',
+}
+
+/** Círculo de color con el icono de la categoría; las creadas por el usuario usan su inicial. */
+export function categoryBadge(categories: { id: string; name: string }[], id: string): HTMLElement {
+  const path = CATEGORY_ICONS[id]
+  const name = categories.find((c) => c.id === id)?.name ?? '?'
+  return h('span', { class: 'badge', 'aria-hidden': 'true', style: categoryColor(categories, id) },
+    path ? icon(path) : h('i', { 'data-initial': name.charAt(0).toUpperCase() }))
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic']
+const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
+
+export function periodName(p: Period): string {
+  if (p.start === null) return 'Antes del primer sueldo'
+  return p.end ? `${dayMonth(p.start)} – ${dayMonth(p.end)}` : `Desde ${dayMonth(p.start)}`
+}
+
+/** El de "antes del primer sueldo" solo aparece si tiene gastos. */
+export function shownPeriods(data: AppData): Period[] {
+  return listPeriods(data.paydays).filter((p) => p.start !== null || expensesIn(data, p).length > 0)
+}
+
+export function periodStepper(periods: Period[], index: number, go: (to: number) => void): HTMLElement {
+  const step = (testid: string, label: string, name: string, to: number) => h('button',
+    { testid, class: 'round', 'aria-label': name, disabled: to < 0 || to >= periods.length, click: () => go(to) }, label)
+  return h('div', { class: 'period' },
+    step('periodo-anterior', '‹', 'Periodo anterior', index + 1),
+    h('span', { testid: 'periodo' }, periodName(periods[index]!)),
+    step('periodo-siguiente', '›', 'Periodo siguiente', index - 1))
 }
 
 /** Cabecera de las pantallas que se abren encima: cerrar, título y una acción opcional. */

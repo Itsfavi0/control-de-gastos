@@ -1,44 +1,33 @@
 import { expensesIn, totalPenCents } from '../domain/expenses'
-import { formatPen } from '../domain/money'
 import { versusPrevious } from '../domain/pace'
-import { listPeriods, type Period } from '../domain/periods'
 import { byCategory } from '../domain/summary'
 import type { AppData, ISODate } from '../domain/types'
 import type { Ctx } from './app'
-import { bar, categoryColor, limitLine, perDayLine, shortDate } from './common'
+import { bar, categoryBadge, categoryColor, limitLine, money, perDayLine, periodStepper, shownPeriods } from './common'
 import { h } from './dom'
-import { dayList } from './list'
 
 export function renderMes(el: HTMLElement, ctx: Ctx): void {
   const data = ctx.get()
-  // El periodo de "antes del primer sueldo" solo aparece si tiene gastos.
-  const periods = listPeriods(data.paydays).filter((p) => p.start !== null || expensesIn(data, p).length > 0)
+  const periods = shownPeriods(data)
   const index = Math.min(ctx.view.period, periods.length - 1)
-  const period = periods[index]!
-  const expenses = expensesIn(data, period)
+  const expenses = expensesIn(data, periods[index]!)
   const total = totalPenCents(expenses)
-  const step = (testid: string, label: string, name: string, to: number) => h('button',
-    { testid, class: 'round', 'aria-label': name, disabled: to < 0 || to >= periods.length,
-      click: () => { ctx.view.period = to; renderMes(el, ctx) } }, label)
   const categories = byCategory(expenses, data.categories)
 
   el.replaceChildren(...[
-    h('header', { class: 'band' },
-      h('div', { class: 'period' },
-        step('periodo-anterior', '‹', 'Periodo anterior', index + 1),
-        h('span', { testid: 'periodo' }, periodName(period)),
-        step('periodo-siguiente', '›', 'Periodo siguiente', index - 1)),
-      h('div', { class: 'band-center' }, h('span', {}, 'Gastado'),
-        h('strong', { testid: 'total', class: 'total' }, formatPen(total))),
+    h('h1', {}, 'Resumen'),
+    periodStepper(periods, index, (to) => { ctx.view.period = to; renderMes(el, ctx) }),
+    h('div', { class: 'card' },
+      h('p', { class: 'subtotal' }, h('span', {}, 'Gastado'), h('b', { testid: 'total' }, money(total))),
       limitLine(total, data.limitCents),
       index === 0 ? perDayLine(total, data, ctx.today()) : null,
       comparisonLine(data, index, ctx.today())),
     categories.length ? donut(data, categories, total) : null,
     categories.length ? h('ul', { class: 'breakdown' }, ...categories.map((c) =>
       h('li', { style: categoryColor(data.categories, c.id) },
-        h('span', {}, c.name), h('b', {}, formatPen(c.cents)), bar(c.cents / total)))) : null,
-    ...dayList(el, ctx, expenses),
-    expenses.length ? null : h('p', { class: 'empty' }, 'Aún no hay gastos en este periodo. Toca + para anotar.'),
+        categoryBadge(data.categories, c.id),
+        h('span', {}, c.name), h('b', {}, money(c.cents)), bar(c.cents / total)))) : null,
+    expenses.length ? null : h('p', { class: 'empty' }, 'No hay gastos en este periodo. Toca + para anotar uno.'),
   ].filter((n) => n !== null))
 }
 
@@ -63,11 +52,6 @@ function comparisonLine(data: AppData, index: number, today: ISODate): HTMLEleme
   const { diffCents, sameDays } = result
   const than = sameDays ? 'a estas alturas del periodo anterior' : 'en el periodo anterior'
   const text = diffCents === 0 ? `Igual que ${than}`
-    : `${formatPen(Math.abs(diffCents))} ${diffCents > 0 ? 'más' : 'menos'} que ${than}`
+    : `${money(Math.abs(diffCents))} ${diffCents > 0 ? 'más' : 'menos'} que ${than}`
   return h('p', { testid: 'comparacion', class: 'comparison' }, text)
-}
-
-function periodName(p: Period): string {
-  if (p.start === null) return 'Antes del primer sueldo'
-  return `${shortDate(p.start)} – ${p.end ? shortDate(p.end) : 'hoy'}`
 }

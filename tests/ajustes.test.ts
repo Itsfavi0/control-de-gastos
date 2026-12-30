@@ -90,7 +90,7 @@ test('una categoría oculta sale de Anotar pero sus gastos conservan el nombre',
   expect(stored(s).categories[0]!.hidden).toBe(true)
   click('tab-anotar')
   expect($('categoria-comida')).toBeNull()
-  click('tab-mes')
+  click('tab-historial')
   expect($('gasto-a').textContent).toContain('Comida')
 })
 test('un fallo al compartir no cuenta como respaldo y se avisa', async () => {

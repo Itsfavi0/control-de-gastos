@@ -6,7 +6,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const openMes = (data = {}) => {
   const s = open({ expenses: [expense()], ...data })
-  click('tab-mes')
+  click('tab-historial')
   return s
 }
 
@@ -49,6 +49,7 @@ test('periodos anteriores, incluido lo previo al primer sueldo', () => {
 })
 test('tope: cuánto queda, con texto de aviso', () => {
   openMes({ limitCents: 2000 })
+  click('tab-mes')
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')
   click('tab-inicio')
   expect(text('tope')).toBe('Cerca del tope: te quedan S/ 2.00')

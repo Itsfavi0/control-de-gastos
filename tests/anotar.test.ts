@@ -70,7 +70,7 @@ test('datos corruptos: pantalla de recuperación sin escribir nada', () => {
 })
 test('la nota se muestra como texto, no como HTML', () => {
   open({ expenses: [expense({ note: '<img src=x>' })] })
-  click('tab-mes')
+  click('tab-historial')
   expect(document.querySelector('img')).toBeNull()
   expect(document.body.textContent).toContain('<img src=x>')
 })

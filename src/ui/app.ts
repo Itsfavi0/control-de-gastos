@@ -4,8 +4,9 @@ import type { AppData } from '../domain/types'
 import { loadData, saveData } from '../storage/store'
 import { renderAjustes } from './ajustes'
 import { renderAnotar } from './anotar'
-import { icon, paydayForm, restoreControl } from './common'
+import { conceal, icon, paydayForm, restoreControl } from './common'
 import { h } from './dom'
+import { renderHistorial } from './historial'
 import { renderInicio } from './inicio'
 import { renderMes } from './mes'
 import { shareFile } from './share'
@@ -18,22 +19,28 @@ export interface Ctx {
   /** Muestra una confirmación breve. */
   notify(message: string): void
   /** Lo que sobrevive a un redibujado: el gasto a medio anotar y el periodo que se mira. */
-  view: { draft: ExpenseInput | null; period: number; editing: boolean; open: string | null }
+  view: { draft: ExpenseInput | null; period: number; editing: boolean; open: string | null
+    category: string | null; concealed: boolean }
+  toggleConcealed(): void
   go(tab: TabId): void
   /** Cierra la pantalla de anotar y vuelve a donde se estaba. */
   back(): void
 }
 
-type TabId = 'inicio' | 'anotar' | 'mes' | 'ajustes'
+type TabId = 'inicio' | 'historial' | 'anotar' | 'mes' | 'ajustes'
 
-const SCREENS = { inicio: renderInicio, anotar: renderAnotar, mes: renderMes, ajustes: renderAjustes }
+const SCREENS = { inicio: renderInicio, historial: renderHistorial, anotar: renderAnotar, mes: renderMes, ajustes: renderAjustes }
 
-// Ajustes se abre desde el engranaje de Inicio; aquí solo lo que se usa a diario.
 const NAV: { id: TabId; name: string; icon: string }[] = [
   { id: 'inicio', name: 'Inicio', icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+  { id: 'historial', name: 'Historial', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
   { id: 'anotar', name: 'Anotar', icon: 'M12 5v14M5 12h14' },
   { id: 'mes', name: 'Resumen', icon: 'M5 20v-7M12 20V5M19 20v-10' },
+  { id: 'ajustes', name: 'Ajustes', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4' },
 ]
+
+/** Preferencia aparte de los datos: no viaja en el respaldo. */
+const CONCEALED_KEY = 'control-gastos-oculto'
 
 export function startApp(root: HTMLElement, storage: Storage, today: () => ISODate): void {
   const loaded = loadData(storage)
@@ -46,10 +53,20 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
   const toast = h('div', { testid: 'aviso', class: 'toast', role: 'status' })
   let toastTimer: ReturnType<typeof setTimeout> | undefined
   const ctx: Ctx = {
-    view: { draft: null, period: 0, editing: false, open: null },
+    view: { draft: null, period: 0, editing: false, open: null, category: null,
+      concealed: storage.getItem(CONCEALED_KEY) === '1' },
+    toggleConcealed() {
+      ctx.view.concealed = !ctx.view.concealed
+      // Si no se puede recordar, al menos vale mientras la app esté abierta.
+      try { storage.setItem(CONCEALED_KEY, ctx.view.concealed ? '1' : '0') } catch {}
+      refresh()
+    },
     go(next) {
       if (next === 'anotar' && tab !== 'anotar') from = tab
-      else ctx.view.period = 0
+      else {
+        ctx.view.period = 0
+        ctx.view.category = null
+      }
       tab = next
       refresh()
       window.scrollTo(0, 0)
@@ -76,6 +93,7 @@ export function startApp(root: HTMLElement, storage: Storage, today: () => ISODa
 
   function refresh(): void {
     renderedOn = today()
+    conceal(ctx.view.concealed)
     ctx.view.editing = false
     if (data.paydays.length === 0) {
       root.replaceChildren(
