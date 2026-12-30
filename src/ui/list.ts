@@ -93,7 +93,7 @@ function renderEdit(el: HTMLElement, ctx: Ctx, m: Movement): void {
     back()
     ctx.notify('Cambios guardados')
     return null
-  }, { fixedKind: true })
+  })
   const error = h('p', { class: 'error', role: 'alert' })
   const remove = () => {
     if (!confirm(`¿Borrar ${m.kind === 'transferencia' ? 'esta transferencia' : `este ${m.kind}`}?`)) return

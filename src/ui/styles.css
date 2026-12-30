@@ -77,48 +77,59 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .badge i::before { content: attr(data-initial); font-style: normal; font-weight: 700; }
 
 .form, .payday, .stack { display: grid; gap: 10px; }
-.segments { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--soft); border-radius: 12px; padding: 3px; }
-.segment { min-height: 34px; padding: 4px; border-radius: 9px; font-size: 13px; font-weight: 600; background: transparent;
-  color: var(--muted); }
-.segment[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px #0000001f; }
-.amount-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; }
+/* Anotar: el monto en grande y, debajo, una fila por dato. */
+.amount-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; margin-top: 14px; }
 .currency { min-width: 48px; min-height: 40px; padding: 0; font-size: 17px; font-weight: 700; }
-.amount { background: transparent; text-align: center; font: 750 42px/1 ui-rounded, system-ui, sans-serif;
-  border-radius: 0; padding: 0 4px; min-height: 52px; height: 52px; outline: none; }
-.picker { display: grid; gap: 4px; min-width: 0; }
-.picker > span { font-size: 12px; font-weight: 600; color: var(--muted); }
-/* Una sola fila que se desliza: así cabe todo sobre el teclado aunque haya muchas. */
-.strip { display: flex; gap: 6px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; }
-.category { flex: 1 0 58px; display: grid; justify-items: center; align-content: start; gap: 4px;
-  padding: 6px 2px; line-height: 1.2; font-size: 11px; overflow-wrap: anywhere; background: transparent;
-  border: 1.5px solid transparent; }
-.category[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); font-weight: 700; }
-.chip { flex: none; min-height: 36px; padding: 4px 13px; border-radius: 40px; font-size: 13px; font-weight: 600;
-  background: var(--bg); border: 1px solid var(--line); }
-.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.strip:has(.category) { gap: 3px; margin: 0 -18px; padding: 2px 12px; }
-.toggle { justify-self: center; }
-section > .subtotal { margin-bottom: 12px; }
-.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-.fields input { min-height: 40px; font-size: 16px; }
+.amount { background: transparent; text-align: center; font: 750 52px/1 ui-rounded, system-ui, sans-serif;
+  border-radius: 0; padding: 0 4px; height: 66px; outline: none; }
+.note { background: transparent; text-align: center; min-height: 34px; font-size: 16px; }
+.lines { border-top: 1px solid var(--line); }
+.choice { min-width: 0; }
+.line { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px;
+  padding: 0 2px; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); font-size: 15px;
+  color: var(--muted); }
+.line:active { transform: none; }
+.line b { color: var(--ink); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+button.line b::after { content: "›"; margin-left: 8px; color: var(--muted); font-weight: 400; }
+.line[aria-expanded="true"] b::after { display: inline-block; transform: rotate(90deg); }
+.line input { width: auto; min-height: 36px; background: transparent; text-align: right; font-weight: 600; padding: 0; }
+.options { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.option { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px; border-radius: 40px;
+  font-size: 14px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); }
+.option:has(.badge) { padding-left: 5px; }
+.option .badge { width: 30px; height: 30px; }
+.option .badge svg { width: 15px; height: 15px; }
+.option[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.toggle i { width: 44px; height: 26px; border-radius: 26px; background: var(--line); position: relative; }
+.toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px #0000004d; }
+.toggle[aria-pressed="true"] i { background: var(--ink); }
+.toggle[aria-pressed="true"] i::after { left: 21px; background: var(--bg); }
+
+/* El título es el selector de tipo; su lista flota bajo él. */
+.kind { justify-self: center; position: relative; }
+.screen-bar .kind .line { width: auto; border: 0; min-height: 44px; justify-self: center; font-weight: 700; }
+.kind .line > span { display: none; }
+.kind .line b { font-size: 17px; font-weight: 700; }
+.kind .line b::after { content: "▾"; margin-left: 6px; }
+.kind .line[aria-expanded="true"] b::after { transform: rotate(180deg); }
+.kind .options { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); width: 200px; display: grid;
+  padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px #0000002e; }
+.kind .options .option { justify-content: center; border: 0; }
+.kind .options .option[aria-pressed="true"] { background: var(--ink); }
 
 /* La pantalla de anotar: sin pestañas, con el teclado y Guardar anclados abajo. */
 .entry nav { display: none; }
-#app.entry { padding-bottom: 280px; }
+#app.entry { padding-bottom: 110px; }
 .screen-bar { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; gap: 8px; margin-bottom: 8px; }
 .screen-bar h1 { font-size: 17px; margin: 0; text-align: center; }
 .screen-bar button { justify-self: start; background: transparent; padding: 0 8px; min-height: 44px; }
 .screen-bar button.danger { justify-self: end; }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; max-width: 480px; margin: 0 auto;
-  background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 12px 0; }
-.key { min-height: 42px; font-size: 22px; background: transparent; font-family: ui-rounded, system-ui, sans-serif;
-  -webkit-user-select: none; user-select: none; }
-.key:active { background: var(--soft); }
-.savebar { display: grid; gap: 6px; padding: 6px 18px 10px; }
-/* Con el teclado del iPhone abierto (para la nota), el numérico sobra. */
+  background: var(--bg); padding-bottom: env(safe-area-inset-bottom); }
+.savebar { display: grid; gap: 6px; padding: 8px 18px 10px; }
+/* Guardar se queda justo encima del teclado del iPhone. */
 .typing .dock { bottom: var(--keyboard); padding-bottom: 0; }
-.typing .keypad { display: none; }
 .primary { min-height: 48px; border-radius: 14px; font-weight: 700; font-size: 16px;
   background: var(--ink); color: var(--bg); }
 
@@ -206,20 +217,12 @@ nav .add span { position: absolute; width: 1px; height: 1px; overflow: hidden; c
 
 /* Pantallas bajas (iPhone SE): todo lo de anotar tiene que caber sobre el teclado. */
 @media (max-height: 700px) {
-  #app.entry { padding-bottom: 240px; }
+  #app.entry { padding-bottom: 90px; }
   .total { font-size: 34px; }
   .screen-bar { margin-bottom: 0; }
-  .form { gap: 5px; }
-  .segment { min-height: 28px; }
-  .amount { font-size: 32px; min-height: 38px; height: 38px; }
-  .currency { min-height: 34px; }
-  .picker { gap: 0; }
-  .picker > span { font-size: 11px; line-height: 1.2; }
-  .category { padding: 2px; gap: 1px; }
-  .category .badge { width: 28px; height: 28px; }
-  .category svg { width: 15px; height: 15px; }
-  .chip, .fields input { min-height: 32px; }
-  .key { min-height: 34px; font-size: 19px; }
-  .primary { min-height: 40px; }
-  .savebar { padding-top: 4px; padding-bottom: 6px; }
+  .form { gap: 4px; }
+  .amount-row { margin-top: 0; }
+  .amount { font-size: 38px; height: 48px; }
+  .line { min-height: 44px; }
+  .primary { min-height: 42px; }
 }

@@ -187,10 +187,10 @@ export function periodStepper(periods: Period[], index: number, go: (to: number)
 }
 
 /** Cabecera de las pantallas que se abren encima: cerrar, título y una acción opcional. */
-export function screenBar(title: string, close: () => void, action: HTMLElement | null = null): HTMLElement {
+export function screenBar(title: string | HTMLElement, close: () => void, action: HTMLElement | null = null): HTMLElement {
   return h('div', { class: 'screen-bar' },
     h('button', { testid: 'cerrar', class: 'close', 'aria-label': 'Cerrar', click: close }, icon('M6 6l12 12M18 6L6 18')),
-    h('h1', {}, title),
+    typeof title === 'string' ? h('h1', {}, title) : title,
     action ?? h('span'))
 }
 
